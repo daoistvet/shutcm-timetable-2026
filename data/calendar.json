@@ -25,6 +25,7 @@
       "label": "第一学期",
       "labelEn": "Semester 1",
       "firstWeekMonday": "2026-09-14",
+      "weekOffset": 0,
       "weeks": 15,
       "teachingWeeks": 14,
       "examStart": "2026-12-19",
@@ -43,8 +44,9 @@
       "label": "第二学期",
       "labelEn": "Semester 2",
       "firstWeekMonday": "2026-12-28",
+      "weekOffset": 15,
       "weeks": 15,
-      "teachingWeeks": 15,
+      "teachingWeeks": 14,
       "examStart": "2027-05-08",
       "examEnd": "2027-05-16",
       "breaks": [
@@ -61,6 +63,7 @@
       "label": "第三学期（小学期）",
       "labelEn": "Semester 3 (short semester)",
       "firstWeekMonday": "2027-05-17",
+      "weekOffset": 30,
       "weeks": 10,
       "teachingWeeks": 8,
       "notes": [
