@@ -6,11 +6,11 @@ const DATA = window.DATA;
 /* ------------------------------------------------ i18n */
 const I18N = {
   zh: {
-    siteTitle: "国际学生课程表 · 2026–2027 第一学期",
+    siteTitle: "国际学生课程表",
     weekBadge: (w, range) => `第${w}周 · ${range}`,
     examBadge: "考试周",
+    breakBadge: "寒假",
     holidayBadge: "假期",
-    breakBadge: "放假",
     intakeTab: (y) => `${y} 级`,
     intakeSub: (n) => `第${n}学年`,
     viewWeek: "周课表", viewPlan: "选课规划", viewCourses: "课程总目录", viewRoadmap: "培养计划",
@@ -59,11 +59,11 @@ const I18N = {
     freeTBD: "待定",
   },
   en: {
-    siteTitle: "International Student Timetable · AY 2026–2027 Sem 1",
+    siteTitle: "International Student Timetable",
     weekBadge: (w, range) => `Week ${w} · ${range}`,
     examBadge: "Exam period",
+    breakBadge: "Winter break",
     holidayBadge: "Holiday",
-    breakBadge: "Break",
     intakeTab: (y) => `Intake ${y}`,
     intakeSub: (n) => `Year ${n}`,
     viewWeek: "Weekly", viewPlan: "Plan electives", viewCourses: "All courses", viewRoadmap: "Degree roadmap",
@@ -137,6 +137,14 @@ function decodeRoom(room) {
   if (r.startsWith("全球合作伙伴"))
     return { short: "GP Center", building: LANG === "zh" ? "全球合作伙伴中心报告厅" : "Global Partners Center lecture hall" };
   if (r === "待定") return { short: t("freeTBD"), building: null };
+  if (r === "标准化")
+    return { short: LANG === "zh" ? "标准化" : "SP Center", building: LANG === "zh" ? "标准化临床技能教室" : "Standardized clinical skills center" };
+  if ((m = r.match(/^(\d+)号楼(\d+)$/)))
+    return { short: LANG === "zh" ? `${m[1]}号楼${m[2]}` : `B${m[1]}-${m[2]}`, building: LANG === "zh" ? `${m[1]}号楼 ${m[2]}教室` : `Building ${m[1]}, room ${m[2]}` };
+  if ((m = r.match(/^解剖楼(\d+)$/)))
+    return { short: LANG === "zh" ? `解剖楼${m[1]}` : `Anat-${m[1]}`, building: LANG === "zh" ? "解剖楼" : "Anatomy building" };
+  if ((m = r.match(/^([\u4e00-\u9fa5]{2,4}医院)(.*)$/)))
+    return { short: r, building: LANG === "zh" ? "附属医院临床教室" : "Teaching hospital clinic room" };
   if ((m = r.match(/^(\d)(\d{3})$/)))
     return { short: `${m[1]}F ${m[2]}`, building: LANG === "zh" ? `${m[1]}楼 ${m[2]}教室` : `Room ${m[2]}, level ${m[1]}` };
   if ((m = r.match(/^(\d{2})(\d{3})$/)))
@@ -150,7 +158,7 @@ function roomShort(room) {
 
 /* ------------------------------------------------ calendar helpers */
 const CAL = DATA.calendar;
-const S1 = CAL.semesters[0];
+const SEM = CAL.semesters.find((s) => s.id === (DATA.semester && DATA.semester.active)) || CAL.semesters[0];
 const PERIOD_TIMES = CAL.periodTimes;
 
 function parseDate(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
@@ -160,15 +168,23 @@ function fmtDay(d) {
 }
 function weekInfo(dateLike) {
   const now = dateLike || new Date();
-  const first = parseDate(S1.firstWeekMonday);
+  const first = parseDate(SEM.firstWeekMonday);
+  const offset = SEM.weekOffset || 0;   // continuous academic-year week numbering
+  const breaks = (SEM.breaks || []).map((b) => ({ start: parseDate(b.start), end: parseDate(b.end) }));
+  const inBreak = (d) => breaks.some((b) => d >= b.start && d < b.end.getTime() + 86400000);
   const days = Math.floor((now - first) / 86400000);
-  const week = Math.floor(days / 7) + 1;
-  const teachingWeeks = S1.teachingWeeks;
+  const linWeek = Math.floor(days / 7) + 1;   // 1-based, ignoring breaks
+  // teaching weeks keep continuous year numbers but skip break weeks
+  let week = linWeek + offset;
+  for (let i = 0; i < linWeek; i++) {
+    if (inBreak(new Date(first.getTime() + i * 7 * 86400000))) week--;
+  }
   let phase = "teaching";
-  if (week < 1) phase = "before";
-  else if (week > teachingWeeks && week <= S1.weeks) phase = "exam";
-  else if (week > S1.weeks) phase = "after";
-  const monday = new Date(first.getTime() + (week - 1) * 7 * 86400000);
+  if (days < 0) { phase = "before"; week = 0; }
+  else if (inBreak(now)) phase = "break";
+  else if (week > offset + SEM.teachingWeeks && week <= offset + SEM.weeks) phase = "exam";
+  else if (week > offset + SEM.weeks) phase = "after";
+  const monday = new Date(first.getTime() + (linWeek - 1) * 7 * 86400000);
   const sunday = new Date(monday.getTime() + 6 * 86400000);
   return { week, phase, monday, sunday, parity: week % 2 === 1 ? "单" : "双" };
 }
@@ -203,16 +219,20 @@ function yearGroups(y) { return groups.filter((g) => g.intake === y); }
 function currentAcadYearNum(intake) {
   return { 2023: 4, 2024: 3, 2025: 2, 2026: 1 }[intake] || 1;
 }
+function curTerm() {
+  return Number(String((DATA.semester && DATA.semester.active) || "S1").slice(1)) || 1;
+}
 function planFor(group) {
   const p = DATA.plans[String(group.intake)];
   if (!p) return null;
-  return group.program === "中医" ? p : null;   // plan PDFs currently per-program
+  if (p.years) return group.program === (p.program || "中医") ? p : null;  // legacy flat shape
+  return p[group.program] || null;   // per-program map: { "中医": {...}, "针推": {...} }
 }
 function planCurrentSemester(group) {
   const p = planFor(group);
   if (!p) return null;
   const y = p.years.find((yy) => yy.year === currentAcadYearNum(group.intake));
-  return y ? y.semesters.find((s) => s.term === 1) || null : null;
+  return y ? y.semesters.find((s) => s.term === curTerm()) || null : null;
 }
 
 /* visibility of an entry given user selections */
@@ -301,6 +321,9 @@ function renderGroupBar() {
 function renderHeaderExtras() {
   document.title = LANG === "zh" ? "SHUTCM 国际学生课程表" : "SHUTCM International Student Timetable";
   document.getElementById("langToggle").textContent = t("langSwitchTo");
+  document.querySelectorAll("[data-i18n=\"siteTitle\"]").forEach((n) => {
+    n.textContent = `${t("siteTitle")} · ${LANG === "zh" ? DATA.semester.label : DATA.semester.labelEn}`;
+  });
   document.getElementById("semesterLine").textContent =
     (LANG === "zh" ? `${DATA.semester.label} · ${DATA.semester.start} 至 ${DATA.semester.end} · 共${DATA.semester.teachingWeeks}教学周`
       : `${DATA.semester.labelEn} · ${DATA.semester.start} – ${DATA.semester.end} · ${DATA.semester.teachingWeeks} teaching weeks`);
@@ -309,12 +332,15 @@ function renderHeaderExtras() {
   badge.hidden = false;
   if (wi.phase === "teaching") {
     badge.textContent = t("weekBadge", wi.week, `${fmtDay(wi.monday)} – ${fmtDay(wi.sunday)}`);
+  } else if (wi.phase === "break") {
+    const b = (SEM.breaks || [])[0];
+    badge.textContent = t("breakBadge") + (b ? ` · ${b.start} – ${b.end}` : "");
   } else if (wi.phase === "exam") {
-    badge.textContent = t("examBadge") + ` · ${S1.examStart} – ${S1.examEnd}`;
+    badge.textContent = t("examBadge") + ` · ${SEM.examStart} – ${SEM.examEnd}`;
   } else {
     badge.textContent = wi.phase === "before" ? (LANG === "zh" ? "开学前" : "Before semester") : (LANG === "zh" ? "学期已结束" : "Semester over");
   }
-  const notes = S1.notes || [];
+  const notes = SEM.notes || [];
   const bar = document.getElementById("noticeBar");
   if (notes.length) {
     bar.hidden = false;
@@ -375,10 +401,11 @@ function renderWeek() {
   const todayIdx = (new Date().getDay() + 6) % 7; // 0=Mon
   const isToday = (di) => wi.phase === "teaching" && todayIdx === di;
 
+  const wEnd = (SEM.weekOffset || 0) + SEM.teachingWeeks;
   document.getElementById("weekToolbarNote").textContent =
     LANG === "zh"
-      ? `${g.intake}级 ${g.programLabel}${g.group ? " " + g.group + " 班" : ""} · 推荐课程表（学期第1–${DATA.semester.teachingWeeks}周，考试周 ${S1.examStart} 起）`
-      : `Intake ${g.intake} · ${g.programEn}${g.group ? " group " + g.group : ""} · recommended timetable (teaching wks 1–${DATA.semester.teachingWeeks}, exams from ${S1.examStart})`;
+      ? `${g.intake}级 ${g.programLabel}${g.group ? " " + g.group + " 班" : ""} · 推荐课程表（教学周 第${(SEM.weekOffset || 0) + 1}–${wEnd}周，考试周 ${SEM.examStart} 起）`
+      : `Intake ${g.intake} · ${g.programEn}${g.group ? " group " + g.group : ""} · recommended timetable (teaching wks ${(SEM.weekOffset || 0) + 1}–${wEnd}, exams from ${SEM.examStart})`;
   document.getElementById("thisWeekOnly").parentNode.style.display = "";
 
   /* mobile day picker */
@@ -715,7 +742,7 @@ function renderRoadmap() {
       return parts.join(" + ");
     }).join("；");
     const sems = y.semesters.map((s) => {
-      const now = isCur && s.term === 1;
+      const now = isCur && s.term === curTerm();
       const rows = s.courses.map((c) => `<tr>
         <td class="num" style="width:90px">${esc(c.code)}</td>
         <td>${esc(c.name)} ${kindTag(c.kind)}${c.note ? `<small style="color:var(--ink-soft)"> *${esc(c.note)}</small>` : ""}</td>

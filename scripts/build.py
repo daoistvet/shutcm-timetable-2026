@@ -54,26 +54,56 @@ def norm(s):
 
 RE_WEEKS = re.compile(r"(\d{1,2})\s*[-–—~～]\s*(\d{1,2})\s*周")
 RE_WEEK1 = re.compile(r"(?<![\d])(\d{1,2})\s*周")
+RE_FROM_WEEK = re.compile(r"从第\s*(\d{1,2})\s*周(?:开始)?")
+RE_WEEK_ENUM = re.compile(r"(?:\d{1,2}\s*[、,，]\s*)+\d{1,2}(?:\s*[-–—~～]\s*\d{1,2})?\s*周")
 RE_PARITY = re.compile(r"[（(]\s*([单双])\s*[)）]")
 RE_PERIODS = re.compile(r"[（(]\s*(\d{1,2})\s*[-–]\s*(\d{1,2})\s*节\s*[)）]")
-RE_TIME = re.compile(r"[（(]\s*(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})\s*[)）]")
-RE_ROOM_CN = re.compile(r"(国教院\s*\d+|标\s*\d+(?:\s*/\s*\d+)*|\d+号楼\d+|全球合作伙伴中心报告厅|体育馆|博物馆|待定)")
+RE_JIE = re.compile(r"[（(]\s*(\d{1,2})\s*节\s*[)）]")
+RE_TIME = re.compile(r"[（(]\s*(\d{1,2}[:：]\d{2})\s*[-–]\s*(\d{1,2}[:：]\d{2})\s*[)）]")
+RE_START_TIME = re.compile(r"(?:[（(]\s*)?(\d{1,2}[:：]\d{2})\s*开始(?:\s*[)）])?")
+RE_ROOM_CN = re.compile(
+    r"(国教院\s*\d+|标\s*\d+(?:\s*/\s*\d+)*|\d+号楼\d+(?:\s*\d+楼[\u4e00-\u9fa5]{0,4})?"
+    r"|解剖楼\s*\d+|[\u4e00-\u9fa5]{2,4}医院[\u4e00-\u9fa5\d]{0,14}"
+    r"|全球合作伙伴中心报告厅|体育馆|博物馆|标准化|待定)")
 RE_ROOM_NUM = re.compile(r"(?<![\d])(\d{4,5})(?![\d])")
+RE_HOURS_PAREN = re.compile(r"[（(]\s*(\d{1,3})\s*[)）]")
+
+# last teaching week number of the active semester; semesters use continuous
+# academic-year numbering (S1 = 1-14, S2 = 16-29); set from calendar in main()
+LAST_TEACH_WEEK = 14
 
 
 def extract_tokens(line):
     """pull weeks/parity/periods/time/room tokens out of one line of a cell.
     returns (tokens_dict, leftover_text)"""
-    t = {"weeks": [], "parity": None, "periods": None, "time": None, "rooms": []}
-    for m in RE_WEEKS.finditer(line):
+    t = {"weeks": [], "parity": None, "periods": None, "time": None, "rooms": [],
+         "hours": None, "teacher": None}
+    rest = line
+    m = RE_FROM_WEEK.search(rest)
+    if m:
+        w = int(m.group(1))
+        t["weeks"].append((w, max(w, LAST_TEACH_WEEK)))
+        rest = RE_FROM_WEEK.sub("", rest)
+    # week enumerations: '18、21、25、28周' / '16、18-29周' -> explicit week list
+    m = RE_WEEK_ENUM.search(rest)
+    if m:
+        for part in re.split(r"[、,，]", m.group(0).rstrip()[:-1]):
+            part = part.strip()
+            if not part:
+                continue
+            mm = re.match(r"(\d{1,2})\s*[-–—~～]\s*(\d{1,2})$", part)
+            if mm:
+                t["weeks"].append((int(mm.group(1)), int(mm.group(2))))
+            elif part.isdigit():
+                t["weeks"].append((int(part), int(part)))
+        rest = rest[:m.start()] + rest[m.end():]
+    for m in RE_WEEKS.finditer(rest):
         t["weeks"].append((int(m.group(1)), int(m.group(2))))
-    rest = RE_WEEKS.sub("", line)
-    if not t["weeks"]:
-        m = RE_WEEK1.search(rest)
-        if m:
-            w = int(m.group(1))
-            t["weeks"].append((w, w))
-            rest = RE_WEEK1.sub("", rest, count=1)
+    rest = RE_WEEKS.sub("", rest)
+    for m in RE_WEEK1.finditer(rest):
+        w = int(m.group(1))
+        t["weeks"].append((w, w))
+    rest = RE_WEEK1.sub("", rest)
     m = RE_PARITY.search(rest)
     if m:
         t["parity"] = m.group(1)
@@ -82,18 +112,32 @@ def extract_tokens(line):
     if m:
         t["periods"] = (int(m.group(1)), int(m.group(2)))
         rest = RE_PERIODS.sub("", rest, count=1)
+    rest = re.sub(r"([（(]\s*\d{1,2}\s*节)\s*[,，、]\s*", r"\1）", rest)
+    rest = RE_JIE.sub("", rest)
     m = RE_TIME.search(rest)
     if m:
         t["time"] = m.group(1) + "-" + m.group(2)
         rest = RE_TIME.sub("", rest, count=1)
+    m = RE_START_TIME.search(rest)
+    if m and not t["time"]:
+        t["time"] = m.group(1) + "开始"
+        rest = RE_START_TIME.sub("", rest, count=1)
     for m in RE_ROOM_CN.finditer(rest):
         t["rooms"].append(re.sub(r"\s+", "", m.group(1)))
     rest = RE_ROOM_CN.sub("", rest)
     for m in RE_ROOM_NUM.finditer(rest):
         t["rooms"].append(m.group(1))
     rest = RE_ROOM_NUM.sub("", rest)
+    # cells embed hours + teacher inline at line end: '中国医学史（35）杨奕望'
+    m = re.search(r"[（(]\s*(\d{1,3})\s*[)）]\s*([\u4e00-\u9fa5]{2,4}等?)?\s*$", rest)
+    if m and int(m.group(1)) <= 199:
+        t["hours"] = int(m.group(1))
+        t["teacher"] = m.group(2)
+        rest = rest[:m.start()]
     rest = rest.replace("/", " ").replace("／", " ")
     rest = re.sub(r"[（(]\s*[)）]", "", rest)
+    if rest.count("）") + rest.count(")") > rest.count("（") + rest.count("("):
+        rest = re.sub(r"^[)）]+|[)）]+$", "", rest)
     rest = re.sub(r"\s+", " ", rest).strip(" 、,，.;；-")
     return t, rest
 
@@ -173,7 +217,7 @@ def parse_legend_text(text):
         seg = m.group(2)
         seg = re.sub(r"注：.*", "", seg)
         kind = {"※": "必修", "★": "选修", "△": "实践"}[m.group(1)]
-        mm = re.match(r"\s*([^(※★△:：]+?)\s*[（(]([\d.]+)[)）]\s*(?:[:：]\s*(.*))?$", seg.strip())
+        mm = re.match(r"\s*([^(※★△:：]+?)\s*[（(]([\d.]+)[)）]\s*(?:[:：]?\s*(.*))?$", seg.strip())
         if mm:
             name, hours, teachers = mm.group(1), float(mm.group(2)), mm.group(3) or ""
         else:
@@ -192,6 +236,18 @@ def parse_legend_text(text):
         else:
             if name in entries:
                 entries[name]["pickOne"] = entries[name]["pickOne"] or pick_one
+    if not entries:
+        # marker-less legends (prep classes): '普通心理学（35）封冰...' —
+        # name+hours recoverable; teachers left to the catalog join
+        for m in re.finditer(
+                r"([\u4e00-\u9fa5][\u4e00-\u9fa5（）()一二三四五六七八九十]{1,15}?)"
+                r"[（(](\d{1,3}(?:\.\d+)?)[)）][\u4e00-\u9fa5]{2,4}?", text):
+            name = norm(m.group(1))
+            if name and name not in entries:
+                entries[name] = {
+                    "kind": None, "hours": float(m.group(2)),
+                    "teachers": [], "pickOne": False,
+                }
     return entries
 
 
@@ -345,7 +401,8 @@ def build_entries_xls(sh, datemode):
     return entries
 
 
-def finalize_entries(entries, legend, catalog_by_name, plan_kinds, row2period=None):
+def finalize_entries(entries, legend, catalog_by_name, plan_kinds, row2period=None,
+                     default_weeks=(1, 14)):
     """normalize names, merge segments, join catalog, compute periods/weeks.
     row2period maps an entry's stored row index to a period number
     (xls body rows use ROW2PERIOD; pdf rows are already period numbers)."""
@@ -411,10 +468,10 @@ def finalize_entries(entries, legend, catalog_by_name, plan_kinds, row2period=No
         lg = match_legend(legend, e["course"])
         pc = plan_kinds.get(norm(e["course"]))
         e["kind"] = lg["kind"] if lg else (pc["kind"] if pc else ("实践" if e["jianxi"] else None))
-        e["teachers"] = lg["teachers"] if lg else []
-        e["hours"] = lg["hours"] if lg else None
+        e["teachers"] = lg["teachers"] if lg else list(e.get("cellTeachers", []))
+        e["hours"] = lg["hours"] if lg else e.get("cellHours")
         e["pickOne"] = lg["pickOne"] if lg else False
-        e["credits"] = round(lg["hours"] / 14.0, 1) if (lg and lg["hours"]) else None
+        e["credits"] = round(e["hours"] / 14.0, 1) if e["hours"] else None
         if pc and pc.get("credits"):
             e["credits"] = pc["credits"]
 
@@ -450,7 +507,7 @@ def finalize_entries(entries, legend, catalog_by_name, plan_kinds, row2period=No
             if same:
                 e["weeks"] = same[0]["weeks"]
         if not e["weeks"]:
-            e["weeks"] = [(1, 14)]
+            e["weeks"] = [default_weeks]
         e["weekFrom"] = min(w[0] for w in e["weeks"])
         e["weekTo"] = max(w[1] for w in e["weeks"])
         if not e["periods"]:
@@ -518,6 +575,8 @@ def norm_room(r):
         return "体育馆"
     if u == "TBD":
         return "待定"
+    if re.fullmatch(r"[A-Za-z]+", r):   # stray header text from merged cells
+        return ""
     if re.match(r"^\d+号楼\d+$", r):
         return r
     if re.match(r"^\d{3}$", r):          # bare 3-digit => 标准化研究中心 (标)
@@ -531,7 +590,10 @@ def prenorm_line(line):
     line = re.sub(r"IEC(\d+(?:/\d+)*)", r"国教院\1", line, flags=re.I)
     line = line.replace("GYM", "体育馆").replace("Gym", "体育馆")
     line = line.replace("TBD", "待定").replace("tbd", "待定")
-    line = re.sub(r"(?<![\d号楼])(\d{3})(?![\d])", r"标\1", line)
+    line = line.replace("（体育部）", "").replace("(体育部)", "")
+    # '10-301' shorthand => '10号楼301'
+    line = re.sub(r"(?<![\d:])(\d{1,2})\s*-\s*(\d{3})(?![\d])", r"\1号楼\2", line)
+    line = re.sub(r"(?<![\d号楼院标])(\d{3})(?![\d])", r"标\1", line)
     return line
 
 
@@ -554,7 +616,9 @@ def pdf_page_geometry(page):
         if w[0] < 115 and w[4] in PERIOD_CN and w[1] > (yhead or 0):
             period_y.setdefault(PERIOD_CN[w[4]], w[1])
         if w[4] == "任课教师":
-            legend_y = w[1]
+            legend_y = w[1] if legend_y is None else min(legend_y, w[1])
+        if w[4][:1] in ("※", "★", "△") and w[1] > (yhead or 0):
+            legend_y = w[1] if legend_y is None else min(legend_y, w[1])
         if yhead is not None and w[1] < yhead - 5:
             meta.append(w)
     return yhead, colx, period_y, legend_y, meta
@@ -591,14 +655,17 @@ def pdf_page_lines(page):
     day_lines = {d: [] for d in DAY_KEYS}
     ordered = []
     for key in sorted(lines):
-        ws = sorted(lines[key], key=lambda w: w[0])
-        text = "".join(w[4] for w in ws)
+        ws = lines[key]
         y = sum(w[1] for w in ws) / len(ws)
-        xc = sum((w[0] + w[2]) / 2 for w in ws) / len(ws)
-        day = pdf_day_of(xc, colx)
-        if day is None:
-            continue
-        ordered.append((y, day, period_of(y), prenorm_line(text)))
+        per_day = {}
+        for w in ws:
+            d = pdf_day_of((w[0] + w[2]) / 2, colx)
+            if d is None:
+                continue
+            per_day.setdefault(d, []).append(w)
+        for d, dws in per_day.items():
+            text = "".join(x[4] for x in sorted(dws, key=lambda w: w[0]))
+            ordered.append((y, d, period_of(y), prenorm_line(text)))
     for y, day, period, text in sorted(ordered):
         day_lines[DAY_KEYS[day]].append((period, text))
 
@@ -616,6 +683,24 @@ def pdf_page_lines(page):
     return day_lines, legend_text, title
 
 
+def join_split_lines(lines):
+    """re-join cell lines that the PDF wrapped mid-token: unbalanced open
+    parens ('西医外科学总论（' + '光华医院2号楼' + '5楼示教室）') or a week
+    range split before 周 ('...26-27' + '周（标准化712）')."""
+    out = []
+    for period, text in lines:
+        if out:
+            pprev, tprev = out[-1]
+            opens = (tprev.count("（") + tprev.count("(")) - (tprev.count("）") + tprev.count(")"))
+            tail_open = bool(re.search(r"[-–—~～、,，(\d]$", tprev))
+            frag_start = bool(re.match(r"^[)）周\d楼教室标]", text)) and len(text) <= 25
+            if (opens > 0 and len(tprev) <= 40) or (tail_open and frag_start):
+                out[-1] = (pprev, tprev + text)
+                continue
+        out.append((period, text))
+    return out
+
+
 def build_entries_pdf(day_lines):
     """assemble entries from per-day ordered (period, line) lists. The S2 grid
     puts a course name on its own line(s) followed by week/room line(s)."""
@@ -623,10 +708,11 @@ def build_entries_pdf(day_lines):
     for day in DAY_KEYS:
         cur = None
         last_name = False
-        for period, ln in day_lines[day]:
+        for period, ln in join_split_lines(day_lines[day]):
             blk = 0 if period <= 5 else (1 if period <= 9 else 2)
             tokens, leftover = extract_tokens(ln)
-            structural = bool(tokens["weeks"] or tokens["rooms"] or tokens["time"])
+            structural = bool(tokens["weeks"] or tokens["rooms"] or tokens["time"]
+                              or tokens.get("hours") or tokens.get("teacher"))
             name_like = looks_like_name(leftover)
             if ln == "见习" or (leftover == "见习" and not name_like):
                 if cur is not None:
@@ -675,11 +761,15 @@ def build_entries_pdf(day_lines):
 
 
 def pdf_group_meta(title):
-    """'26级中医专业国际学生（1）班 ...' / '26级中医学（针灸）专业（英语授课...）' -> meta"""
+    """'26级中医专业国际学生（1）班 ...' / '26级中医学（针灸）专业（英语授课...）'
+    / '26级中医预科班（秋季班）' -> meta"""
     m = re.search(r"(\d{2})级", title)
     intake = 2000 + int(m.group(1)) if m else None
     english = "英语授课" in title
-    if "针灸" in title or "针推" in title:
+    prep = "预科" in title
+    if prep:
+        prog_key, label, label_en = "预科", "预科", "Preparatory"
+    elif "针灸" in title or "针推" in title:
         prog_key, label, label_en = "针推", "针推", "Acupuncture & Tuina"
     else:
         prog_key, label, label_en = "中医", "中医", "TCM"
@@ -688,18 +778,29 @@ def pdf_group_meta(title):
     if english:
         group = "EN"
         label_en += " (English)"
-    gid = f"{intake % 100:02d}{prog_key}-{group or 1}"
+    if prep:
+        term = "秋" if "秋季" in title else ("春" if "春季" in title else None)
+        group = term
+        gid = f"{intake % 100:02d}预科" + (f"-{term}" if term else "")
+    else:
+        gid = f"{intake % 100:02d}{prog_key}-{group or 1}"
     return {"id": gid, "intake": intake, "program": prog_key,
             "programLabel": label, "programEn": label_en, "group": group,
             "title": title.strip(), "english": english}
 
 
-def parse_pdf_sheet(doc, pi, catalog_by_name, plan_kinds):
+def parse_pdf_sheet(doc, pi, catalog_by_name, plan_kinds, default_weeks=(1, 14)):
     page = doc[pi]
     day_lines, legend_text, title = pdf_page_lines(page)
     legend = parse_legend_text(legend_text)
     entries = finalize_entries(build_entries_pdf(day_lines), legend,
-                               catalog_by_name, plan_kinds, row2period=lambda r: r)
+                               catalog_by_name, plan_kinds, row2period=lambda r: r,
+                               default_weeks=default_weeks)
+    if legend and not any(v["kind"] for v in legend.values()):
+        # marker-less legend (prep classes): the whole curriculum is core
+        for e in entries:
+            if not e["kind"]:
+                e["kind"] = "必修"
     meta = pdf_group_meta(title)
     return {**meta, "legend": legend, "entries": entries}
 
@@ -760,7 +861,7 @@ def new_entry(day, blk=0):
 
 def merge_tokens(e, t):
     for (a, b) in t["weeks"]:
-        if 1 <= a <= 20 and 1 <= b <= 20 and b >= a:
+        if 1 <= a <= b <= 60:
             e["weeks"].append((a, b))
     if t["parity"] and not e["parity"]:
         e["parity"] = t["parity"]
@@ -771,6 +872,10 @@ def merge_tokens(e, t):
     for r in t["rooms"]:
         if r not in e["rooms"]:
             e["rooms"].append(r)
+    if t.get("hours") and not e.get("cellHours"):
+        e["cellHours"] = t["hours"]
+    if t.get("teacher") and t["teacher"] not in e.setdefault("cellTeachers", []):
+        e["cellTeachers"].append(t["teacher"])
 
 
 def match_legend(legend, course):
@@ -796,11 +901,15 @@ def build_plan_kind_map(plans):
     """course name -> {kind, credits}, from all curated plans (fallback for
     courses that the sheet legend / catalog do not cover)"""
     m = {}
-    for y in plans.values():
-        for yr in y.get("years", []):
-            for sem in yr.get("semesters", []):
-                for c in sem.get("courses", []):
-                    m.setdefault(norm(c["name"]), {"kind": c["kind"], "credits": c.get("credits")})
+    for cohort in plans.values():
+        # cohort is either a flat plan ({... "years": [...]}) or a per-program
+        # map ({"中医": {...}, "针推": {...}})
+        plans_iter = [cohort] if "years" in cohort else list(cohort.values())
+        for y in plans_iter:
+            for yr in y.get("years", []):
+                for sem in yr.get("semesters", []):
+                    for c in sem.get("courses", []):
+                        m.setdefault(norm(c["name"]), {"kind": c["kind"], "credits": c.get("credits")})
     return m
 
 
@@ -882,6 +991,12 @@ def main():
     calendar = json.loads((DATA / "calendar.json").read_text(encoding="utf-8"))
     plans = json.loads((DATA / "plans.json").read_text(encoding="utf-8"))
     semester = json.loads((DATA / "semester.json").read_text(encoding="utf-8"))
+    cal_sem = next((s for s in calendar["semesters"] if s["id"] == semester["active"]), None)
+    week_offset = (cal_sem or {}).get("weekOffset", 0)
+    teaching_weeks = semester.get("teachingWeeks") or (cal_sem or {}).get("teachingWeeks", 14)
+    global LAST_TEACH_WEEK
+    LAST_TEACH_WEEK = week_offset + teaching_weeks
+    default_weeks = (week_offset + 1, LAST_TEACH_WEEK)
     catalog = load_catalog_pdf()
     catalog_by_name = {}
     for s in catalog:
@@ -895,7 +1010,7 @@ def main():
         yhead, colx, period_y, legend_y, _ = pdf_page_geometry(page)
         if yhead is None or not colx or not period_y or legend_y is None:
             continue  # not a weekly-grid page
-        g = parse_pdf_sheet(doc, pi, catalog_by_name, plan_kinds)
+        g = parse_pdf_sheet(doc, pi, catalog_by_name, plan_kinds, default_weeks)
         groups.append(g)
         kinds = {}
         for e in g["entries"]:
