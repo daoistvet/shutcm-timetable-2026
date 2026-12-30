@@ -6,7 +6,12 @@ international students at Shanghai University of Traditional Chinese Medicine
 elective planner, a course catalogue, and the 5-year degree roadmap.
 No backend, no build step on the server — plain HTML/CSS/JS + one data file.
 
-**Live views per intake year (tabs: 2026 / 2025 / 2024 / 2023):**
+**Default view — 我的课表 / My Timetable:** the owner's own selected courses for the active
+semester, parsed from the official 教务处 (jwiec) *已选课程* export in `input/jwiec/`. Same
+Mon–Fri × 12-period grid, with per-course week ranges, odd/even-week parity, rooms and a
+click-for-detail modal. It is the landing view; the data is generated at build time.
+
+**Views per intake year (tabs: 2026 / 2025 / 2024 / 2023):**
 
 1. **周课表 Weekly timetable** — Mon–Fri × 12 periods grid for the selected
    class group, colour-coded 必修 / 选修 / 实践·见习 / 任选一项, with week
@@ -30,30 +35,59 @@ Room codes are decoded: `国教院208` → IEC 208, `标712` → SRC 712
 5-digit rooms → xx楼 (e.g. `11203` → 11F 203), plus 体育馆 / 博物馆 /
 全球合作伙伴中心报告厅.
 
+## Sources & precedence
+
+| Source | Used for |
+|---|---|
+| `input/2026-2027-2国际学生推荐课表（教室更新）.pdf` | the 21 per-group **weekly grids** (`groups[].entries`) |
+| `input/2026-2027-2排课表（含课程容纳人数).pdf` | the **course-selection catalogue** (140 sections) |
+| `input/jwiec/*_jwiec_selected_courses.html` | **authoritative** `myCourses` (My Timetable) |
+| `input/jwiec/*_jwiec_courses_available.html` | **authoritative** catalogue corrections: code, credits, teacher, room, 容量/已选 |
+| `input/*.pdf` teaching plans + `2026年校历.png` | `data/plans.json`, `data/calendar.json` (curated) |
+
+The 排课表/XLS documents can lag behind the university system, so where they disagree
+with a jwiec export **jwiec wins** (`apply_jwiec()` in `scripts/build.py` overlays the
+catalogue; the per-group grids stay as parsed from the timetable PDF, since jwiec exports
+are per-student, not per-class).
+
+> `input/jwiec/` files are saved **while logged in** and embed the student's name and
+> portal URLs, so they are **gitignored** (this repo is public) — they stay local, and
+> only their parsed output ships inside `public/data.js`.
+
 ## Project layout
 
 ```
-input/                 source files (xls timetables + catalogue, plan PDFs, calendar image)
+docs/                  dated handover / reference notes (YYYYMMDD_ prefix)
+input/                 source files (timetable + catalogue PDFs/XLS, plan PDFs, calendar image)
+  jwiec/               教务处 selected/available course exports — local only (gitignored)
 data/
   calendar.json        academic calendar + period times (transcribed from the official calendar)
+  semester.json        which semester is active (the deploy switch)
   plans.json           curated 5-year teaching plans (transcribed from the plan PDFs)
-scripts/build.py       parser: xls sheets + catalogue -> public/data.js / public/data.json
+scripts/build.py       parser: PDFs/XLS + jwiec exports -> public/data.js / public/data.json
+scripts/validate.py    data-invariant checks run before every deploy
 public/                the deployable static site (index.html, styles.css, app.js, data.js)
 vercel.json            static deployment config (output directory = public)
 ```
 
 ## Regenerating for a new semester
 
-1. Drop the new semester's two `.xls` files into `input/` and update
-   `TIMETABLE_XLS` / `CATALOG_XLS` at the top of `scripts/build.py`.
-2. Update `data/calendar.json` if the academic calendar changed.
-3. Run:
+1. Drop the new semester's timetable + catalogue files into `input/` and update
+   `TIMETABLE_PDF` / `CATALOG_PDF` (or the dormant `TIMETABLE_XLS` / `CATALOG_XLS`)
+   at the top of `scripts/build.py`.
+2. Update `data/semester.json` (active semester, labels, dates, `teachingWeeks`) and
+   `data/calendar.json` if the academic calendar changed.
+3. Re-export the 教务处 pages into `input/jwiec/`, named with a date prefix so the build
+   picks the newest automatically:
+   `YYYYMMDD_jwiec_selected_courses.html`, `YYYYMMDD_jwiec_courses_available.html`.
+4. Run and verify:
 
    ```bash
-   python scripts/build.py     # needs pandas + xlrd (pip install pandas xlrd)
+   python scripts/build.py      # needs xlrd + PyMuPDF (pip install xlrd PyMuPDF)
+   python scripts/validate.py   # must print RESULT: PASS
    ```
 
-4. Commit the regenerated `public/data.js` (and `data.json`).
+5. Commit the regenerated `public/data.js` (and `data.json`).
 
 ## Adding degree plans for other cohorts
 

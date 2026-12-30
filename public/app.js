@@ -13,7 +13,8 @@ const I18N = {
     holidayBadge: "假期",
     intakeTab: (y) => `${y} 级`,
     intakeSub: (n) => `第${n}学年`,
-    viewWeek: "周课表", viewPlan: "选课规划", viewCourses: "课程总目录", viewRoadmap: "培养计划",
+    viewMine: "我的课表", viewWeek: "周课表", viewPlan: "选课规划", viewCourses: "课程总目录", viewRoadmap: "培养计划",
+    myEmpty: "暂无已选课程数据（等待 jwiec 已选课程页面）",
     thisWeekOnly: "只看本周上课课程",
     print: "打印 / Print",
     planTitleMandatory: "必修课（固定）",
@@ -49,7 +50,7 @@ const I18N = {
     legendMandatory: "必修", legendElective: "选修", legendPractice: "实践 / 见习", legendPickOne: "任选一项",
     legendDim: "淡色 = 本周无课",
     footerLegend: "图例：※ 必修课　★ 选修课　△ 实践课　·  节次时间与学期周次依据校历",
-    footerSource: "数据来源：2026-2027-1国际学生推荐课程表（20260912）、国际学生教室安排（选课目录）、2024年中医学专业指导性教学计划、2026–2027学年校历。",
+    footerSource: "数据来源：2026-2027-1国际学生推荐课程表（20260912）、国际学生教室安排（选课目录）、2024年中医学专业指导性教学计划、2026–2027学年校历；我的课表来自教务处（jwiec）已选课程。",
     weekRangeLabel: (a, b) => `第${a}–${b}周`,
     everyWeek: "每周",
     creditsOf: (c) => `${fmtCredits(c)} 学分`,
@@ -66,7 +67,8 @@ const I18N = {
     holidayBadge: "Holiday",
     intakeTab: (y) => `Intake ${y}`,
     intakeSub: (n) => `Year ${n}`,
-    viewWeek: "Weekly", viewPlan: "Plan electives", viewCourses: "All courses", viewRoadmap: "Degree roadmap",
+    viewMine: "My Timetable", viewWeek: "Weekly", viewPlan: "Plan electives", viewCourses: "All courses", viewRoadmap: "Degree roadmap",
+    myEmpty: "No selected-course data yet (awaiting the jwiec selected-courses page)",
     thisWeekOnly: "Only courses running this week",
     print: "Print",
     planTitleMandatory: "Mandatory courses (fixed)",
@@ -102,7 +104,7 @@ const I18N = {
     legendMandatory: "Mandatory", legendElective: "Elective", legendPractice: "Practice / attachment", legendPickOne: "Pick one",
     legendDim: "Dimmed = not running this week",
     footerLegend: "Legend: ※ mandatory　★ elective　△ practice　·  Period times and week numbers follow the academic calendar",
-    footerSource: "Sources: recommended timetable 2026-2027-1 (20260912), course-selection catalogue, 2024 TCM guided teaching plan, 2026–2027 academic calendar.",
+    footerSource: "Sources: recommended timetable 2026-2027-1 (20260912), course-selection catalogue, 2024 TCM guided teaching plan, 2026–2027 academic calendar; My Timetable from the jwiec selected-courses export.",
     weekRangeLabel: (a, b) => `wks ${a}–${b}`,
     everyWeek: "weekly",
     creditsOf: (c) => `${fmtCredits(c)} cr.`,
@@ -123,26 +125,29 @@ const DAY_ZH = { mon: "一", tue: "二", wed: "三", thu: "四", fri: "五" };
 const DAY_EN = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri" };
 const DAY_LABEL = (d) => (LANG === "zh" ? "周" + DAY_ZH[d] : DAY_EN[d]);
 
-/* ------------------------------------------------ rooms */
+/* ------------------------------------------------ rooms
+   `short` is what a card shows: it always keeps the source wording (a Chinese venue name
+   is never translated — only Latin room codes are expanded). `building` is our own
+   explanation and IS translated. */
 function decodeRoom(room) {
   if (!room) return null;
   const r = room.replace(/\s+/g, "");
   let m;
   if ((m = r.match(/^国教院(\d+(?:\/\d+)*)$/)))
-    return { short: "IEC " + m[1], building: LANG === "zh" ? "国际教育学院教学楼" : "International Education College building" };
+    return { short: "IEC " + m[1], building: LANG === "zh" ? "国际教育学院教学楼" : "International Education College building (国教院)" };
   if ((m = r.match(/^标(\d+(?:\/\d+)*)$/)))
-    return { short: "SRC " + m[1], building: LANG === "zh" ? "标准化研究中心大楼" : "Standardization Research Center building" };
-  if (r === "体育馆") return { short: "Gym", building: LANG === "zh" ? "体育馆" : "Gymnasium" };
-  if (r === "博物馆") return { short: "Museum", building: LANG === "zh" ? "上海中医药博物馆" : "SHUTCM Museum" };
+    return { short: "SRC " + m[1], building: LANG === "zh" ? "标准化研究中心大楼" : "Standardization Research Center building (标)" };
+  if (r === "体育馆") return { short: "体育馆", building: LANG === "zh" ? "体育馆" : "Gymnasium" };
+  if (r === "博物馆") return { short: "博物馆", building: LANG === "zh" ? "上海中医药博物馆" : "SHUTCM Museum (博物馆)" };
   if (r.startsWith("全球合作伙伴"))
-    return { short: "GP Center", building: LANG === "zh" ? "全球合作伙伴中心报告厅" : "Global Partners Center lecture hall" };
-  if (r === "待定") return { short: t("freeTBD"), building: null };
+    return { short: r, building: LANG === "zh" ? "全球合作伙伴中心报告厅" : "Global Partners Center lecture hall" };
+  if (r === "待定") return { short: "待定", building: LANG === "zh" ? "教室待定" : "Room to be announced" };
   if (r === "标准化")
-    return { short: LANG === "zh" ? "标准化" : "SP Center", building: LANG === "zh" ? "标准化临床技能教室" : "Standardized clinical skills center" };
+    return { short: "标准化", building: LANG === "zh" ? "标准化临床技能教室" : "Standardized clinical skills center" };
   if ((m = r.match(/^(\d+)号楼(\d+)$/)))
-    return { short: LANG === "zh" ? `${m[1]}号楼${m[2]}` : `B${m[1]}-${m[2]}`, building: LANG === "zh" ? `${m[1]}号楼 ${m[2]}教室` : `Building ${m[1]}, room ${m[2]}` };
+    return { short: `${m[1]}号楼${m[2]}`, building: LANG === "zh" ? `${m[1]}号楼 ${m[2]}教室` : `Building ${m[1]}, room ${m[2]}` };
   if ((m = r.match(/^解剖楼(\d+)$/)))
-    return { short: LANG === "zh" ? `解剖楼${m[1]}` : `Anat-${m[1]}`, building: LANG === "zh" ? "解剖楼" : "Anatomy building" };
+    return { short: `解剖楼${m[1]}`, building: LANG === "zh" ? "解剖楼" : "Anatomy building" };
   if ((m = r.match(/^([\u4e00-\u9fa5]{2,4}医院)(.*)$/)))
     return { short: r, building: LANG === "zh" ? "附属医院临床教室" : "Teaching hospital clinic room" };
   if ((m = r.match(/^(\d)(\d{3})$/)))
@@ -198,7 +203,7 @@ const YEAR_ORDER = [2024, 2023, 2025, 2026].filter((y) => intakeYears.includes(y
 const state = {
   year: 2024,
   groupId: "24中医-1",
-  view: "week",
+  view: "mine",
   day: null,               // mobile day focus
   thisWeekOnly: false,
   courseScope: "cohort",
@@ -302,15 +307,13 @@ function renderGroupBar() {
   pills.innerHTML = "";
   for (const g of gs) {
     const b = el("button", "pill" + (g.id === state.groupId ? " active" : ""));
-    b.textContent = LANG === "zh"
-      ? `${g.programLabel}${g.group ? " " + g.group + " 班" : ""}`
-      : `${g.programEn}${g.group ? " G" + g.group : ""}`;
+    b.textContent = `${g.programLabel}${g.group ? " " + g.group + " 班" : ""}`;
     b.onclick = () => { state.groupId = g.id; syncHash(); renderAll(); };
     pills.appendChild(b);
   }
   const views = document.getElementById("viewTabs");
   views.innerHTML = "";
-  for (const [v, label] of [["week", "viewWeek"], ["plan", "viewPlan"], ["courses", "viewCourses"], ["roadmap", "viewRoadmap"]]) {
+  for (const [v, label] of [["mine", "viewMine"], ["week", "viewWeek"], ["plan", "viewPlan"], ["courses", "viewCourses"], ["roadmap", "viewRoadmap"]]) {
     const b = el("button", "view-tab" + (state.view === v ? " active" : ""));
     b.textContent = t(label);
     b.onclick = () => { state.view = v; syncHash(); renderAll(); };
@@ -393,33 +396,24 @@ function runsThisWeek(e, wi) {
   return true;
 }
 
-function renderWeek() {
-  const g = curGroup();
-  const grid = document.getElementById("weekGrid");
-  grid.innerHTML = "";
-  const wi = weekInfo();
-  const todayIdx = (new Date().getDay() + 6) % 7; // 0=Mon
-  const isToday = (di) => wi.phase === "teaching" && todayIdx === di;
-
-  const wEnd = (SEM.weekOffset || 0) + SEM.teachingWeeks;
-  document.getElementById("weekToolbarNote").textContent =
-    LANG === "zh"
-      ? `${g.intake}级 ${g.programLabel}${g.group ? " " + g.group + " 班" : ""} · 推荐课程表（教学周 第${(SEM.weekOffset || 0) + 1}–${wEnd}周，考试周 ${SEM.examStart} 起）`
-      : `Intake ${g.intake} · ${g.programEn}${g.group ? " group " + g.group : ""} · recommended timetable (teaching wks ${(SEM.weekOffset || 0) + 1}–${wEnd}, exams from ${SEM.examStart})`;
-  document.getElementById("thisWeekOnly").parentNode.style.display = "";
-
-  /* mobile day picker */
+function paintDayPicker(grid, wi, rerender) {
   const wrap = grid.parentNode.parentNode;
   let dp = wrap.querySelector(".day-picker");
   if (!dp) { dp = el("div", "day-picker"); wrap.insertBefore(dp, wrap.querySelector(".grid-wrap")); }
   dp.innerHTML = "";
-  if (state.day == null) state.day = wi.phase === "teaching" ? todayIdx : 0;
+  if (state.day == null) state.day = wi.phase === "teaching" ? ((new Date().getDay() + 6) % 7) : 0;
   DAYS.forEach((d, i) => {
     const b = el("button", "pill" + (i === state.day ? " active" : ""));
     b.textContent = DAY_LABEL(d);
-    b.onclick = () => { state.day = i; renderWeek(); };
+    b.onclick = () => { state.day = i; rerender(); };
     dp.appendChild(b);
   });
+}
+
+function paintWeekGrid(grid, entries, visibleFn, wi) {
+  grid.innerHTML = "";
+  const todayIdx = (new Date().getDay() + 6) % 7; // 0=Mon
+  const isToday = (di) => wi.phase === "teaching" && todayIdx === di;
 
   /* header row */
   const corner = el("div", "wg-cell wg-head corner", LANG === "zh" ? "节次" : "Period");
@@ -459,7 +453,7 @@ function renderWeek() {
         row += 1;
       }
     }
-    const dayEntries = g.entries.filter((e) => e.day === d && entryVisible(g, e));
+    const dayEntries = entries.filter((e) => e.day === d && visibleFn(e));
     /* lanes for overlapping entries */
     const sorted = [...dayEntries].sort((a, b) => Math.min(...a.periods) - Math.min(...b.periods) || (Math.max(...b.periods) - Math.min(...b.periods)) - (Math.max(...a.periods) - Math.min(...a.periods)));
     const lanes = [];
@@ -496,8 +490,64 @@ function renderWeek() {
       grid.appendChild(holder);
     }
   });
+}
 
+function renderWeek() {
+  const g = curGroup();
+  const grid = document.getElementById("weekGrid");
+  const wi = weekInfo();
+  const wEnd = (SEM.weekOffset || 0) + SEM.teachingWeeks;
+  document.getElementById("weekToolbarNote").textContent =
+    LANG === "zh"
+      ? `${g.intake}级 ${g.programLabel}${g.group ? " " + g.group + " 班" : ""} · 推荐课程表（教学周 第${(SEM.weekOffset || 0) + 1}–${wEnd}周，考试周 ${SEM.examStart} 起）`
+      : `Intake ${g.intake} · ${g.programLabel}${g.group ? " " + g.group + " 班" : ""} · recommended timetable (teaching wks ${(SEM.weekOffset || 0) + 1}–${wEnd}, exams from ${SEM.examStart})`;
+  document.getElementById("thisWeekOnly").parentNode.style.display = "";
+  paintDayPicker(grid, wi, renderWeek);
+  paintWeekGrid(grid, g.entries, (e) => entryVisible(g, e), wi);
   document.getElementById("weekLegend").innerHTML =
+    weekLegendHTML() + `<span class="lg" style="margin-left:auto">${LANG === "zh" ? "点击课程卡片查看详情" : "Click a card for details"}</span>`;
+}
+
+/* ------------------------------------------------ my timetable (jwiec 已选课程) */
+function myEntries() {
+  const out = [];
+  for (const c of (DATA.myCourses || [])) {
+    for (const s of (c.segments || [])) {
+      out.push({
+        course: c.course, kind: c.kind, code: c.code, credits: c.credits,
+        teachers: c.teachers, day: s.day, periods: s.periods,
+        weekFrom: s.weekFrom, weekTo: s.weekTo, parity: s.parity,
+        rooms: s.room ? [s.room] : [],
+        segments: [{ weekFrom: s.weekFrom, weekTo: s.weekTo, room: s.room }],
+        jianxi: false, pickOne: false, time: null, subtitle: null,
+        remark: c.remark, examTime: c.examTime, selectCount: c.selectCount,
+      });
+    }
+  }
+  return out;
+}
+function renderMine() {
+  const grid = document.getElementById("mineGrid");
+  const wi = weekInfo();
+  const meta = DATA.myMeta || {};
+  const courses = DATA.myCourses || [];
+  const src = meta.source || "jwiec";
+  const srcLabel = meta.savedAt ? `${src} · ${meta.savedAt}` : src;
+  document.getElementById("mineToolbarNote").textContent =
+    LANG === "zh"
+      ? `我的课表 · ${meta.intake || ""}级 ${meta.program || ""} · 共${courses.length}门 / ${meta.totalCredits || 0}学分 · 来源：${srcLabel}`
+      : `My Timetable · ${meta.intake || ""}级 ${meta.program || ""} · ${courses.length} courses / ${meta.totalCredits || 0} credits · source: ${srcLabel}`;
+  const twm = document.getElementById("thisWeekOnlyMine");
+  if (twm) twm.checked = state.thisWeekOnly;
+  paintDayPicker(grid, wi, renderMine);
+  const ents = myEntries();
+  if (!ents.length) {
+    grid.innerHTML = "";
+    document.getElementById("mineLegend").innerHTML = `<span class="lg">${esc(t("myEmpty"))}</span>`;
+    return;
+  }
+  paintWeekGrid(grid, ents, () => true, wi);
+  document.getElementById("mineLegend").innerHTML =
     weekLegendHTML() + `<span class="lg" style="margin-left:auto">${LANG === "zh" ? "点击课程卡片查看详情" : "Click a card for details"}</span>`;
 }
 
@@ -803,7 +853,7 @@ function parseHash() {
     if (intakeYears.includes(y)) state.year = y;
     const gid = decodeURIComponent(m[2]);
     if (groups.some((g) => g.id === gid)) state.groupId = gid;
-    if (["week", "plan", "courses", "roadmap"].includes(m[3])) state.view = m[3];
+    if (["mine", "week", "plan", "courses", "roadmap"].includes(m[3])) state.view = m[3];
   }
   const qs = new URLSearchParams(location.search);
   if (qs.get("sel")) {
@@ -825,10 +875,15 @@ function applyI18nStatic() {
 function renderAll() {
   renderYearTabs();
   renderGroupBar();
-  for (const v of ["week", "plan", "courses", "roadmap"]) {
+  const mine = state.view === "mine";
+  // My Timetable is personal: hide the intake/group selectors, keep the view tabs
+  document.getElementById("yearTabs").style.display = mine ? "none" : "";
+  document.getElementById("groupPills").style.display = mine ? "none" : "";
+  for (const v of ["mine", "week", "plan", "courses", "roadmap"]) {
     document.getElementById("view-" + v).hidden = v !== state.view;
   }
-  if (state.view === "week") renderWeek();
+  if (state.view === "mine") renderMine();
+  else if (state.view === "week") renderWeek();
   else if (state.view === "plan") renderPlan();
   else if (state.view === "courses") renderCourses();
   else renderRoadmap();
@@ -845,6 +900,10 @@ function boot() {
     applyI18nStatic(); renderHeaderExtras(); renderAll();
   };
   document.getElementById("thisWeekOnly").onchange = (ev) => { state.thisWeekOnly = ev.target.checked; renderWeek(); };
+  const twm = document.getElementById("thisWeekOnlyMine");
+  if (twm) twm.onchange = (ev) => { state.thisWeekOnly = ev.target.checked; renderMine(); };
+  const pm = document.getElementById("printBtnMine");
+  if (pm) pm.onclick = () => window.print();
   document.getElementById("printBtn").onclick = () => window.print();
   document.getElementById("courseSearch").oninput = (ev) => { state.courseQuery = ev.target.value; renderCourses(); };
   document.getElementById("modalClose").onclick = () => { document.getElementById("modalBackdrop").hidden = true; };

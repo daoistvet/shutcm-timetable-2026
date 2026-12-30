@@ -31,6 +31,7 @@ TIMETABLE_XLS = INPUT / "2026-2027-1国际学生推荐课程表20260912.xls"
 CATALOG_XLS = INPUT / "2026-2027-1国际学生教室安排.xls"
 TIMETABLE_PDF = INPUT / "2026-2027-2国际学生推荐课表（教室更新）.pdf"
 CATALOG_PDF = INPUT / "2026-2027-2排课表（含课程容纳人数).pdf"
+JWIEC_DIR = INPUT / "jwiec"   # authoritative 教务处 course-selection exports (SingleFile HTML)
 
 DAY_KEYS = ["mon", "tue", "wed", "thu", "fri"]
 DAY_CN = ["一", "二", "三", "四", "五"]
@@ -987,6 +988,170 @@ def group_meta(sheet_name, title):
     }
 
 
+# ---------------------------------------------------------------- jwiec HTML
+# The 教务处 (jwiec) course-selection exports are SingleFile-saved rendered DOM:
+# every course is a <div class=cS_item> whose <li class=c_*> children hold the
+# fields.  These pages are the AUTHORITATIVE source (the 排课表 xls/pdf can lag or
+# contain errors), so they correct the catalog and drive the "My Timetable" view.
+
+JW_DAYMAP = {"一": "mon", "二": "tue", "三": "wed", "四": "thu", "五": "fri",
+             "六": "sat", "日": "sun", "天": "sun"}
+_JW_PER = r"(?:1[0-2]|[1-9])"                          # a period number is 1..12
+_JW_WEEK = re.compile(r"(\d{1,2})\s*-\s*(\d{1,2})")     # '-' occurs only in week ranges
+_JW_DAYGRP = re.compile(r"周([一二三四五六日天])\s*(" + _JW_PER +
+                        r"(?:\s*\.\s*" + _JW_PER + r")*)\s*(?:[（(]\s*([单双])\s*[)）])?")
+_JW_ROOM = re.compile(r"[（(]\s*教室\s*([^)）]+?)\s*[)）]")
+
+
+def _jw_clean(x):
+    x = re.sub(r"<[^>]+>", " ", x or "")
+    return re.sub(r"\s+", " ", x.replace("&nbsp;", " ")).strip()
+
+
+def jwiec_parse_time(t):
+    """'16-29周一6.7.8周三3.4.520-28周二6.7.8(双) (教室 IEC208)' ->
+    ([{weekFrom,weekTo,day,periods,parity}], room).  A week range governs every
+    day-group after it until the next range; periods are 1-12 so '3.4.5'+'20-28'
+    splits correctly."""
+    t = t or ""
+    mr = _JW_ROOM.search(t)
+    room = mr.group(1).strip() if mr else None
+    weeks = [(m.start(), int(m.group(1)), int(m.group(2))) for m in _JW_WEEK.finditer(t)]
+    parts = []
+    for m in _JW_DAYGRP.finditer(t):
+        wf = wt = None
+        for (wp, a, b) in weeks:
+            if wp < m.start():
+                wf, wt = a, b
+        day = JW_DAYMAP.get(m.group(1))
+        if not day:
+            continue
+        periods = [int(x) for x in re.findall(r"\d{1,2}", m.group(2)) if 1 <= int(x) <= 12]
+        parts.append({"weekFrom": wf, "weekTo": wt, "day": day,
+                      "periods": periods, "parity": m.group(3)})
+    return parts, room
+
+
+def jwiec_latest(kind):
+    """most recent input/jwiec/*_jwiec_<kind>.html by filename date prefix."""
+    if not JWIEC_DIR.exists():
+        return None
+    cands = sorted(JWIEC_DIR.glob("*_jwiec_%s.html" % kind))
+    return cands[-1] if cands else None
+
+
+def parse_jwiec_html(path, namec, teacherc, timec, extrac=None):
+    s = Path(path).read_text(encoding="utf-8", errors="replace")
+    out = []
+    for blk in re.split(r'<div\s+class="?cS_item', s)[1:]:
+        blk = blk.split("</ul>")[0]
+
+        def fld(cls):
+            m = re.search(r'<li\s+class=?' + cls + r'[^>]*>(.*?)</li>', blk, re.S)
+            return _jw_clean(m.group(1)) if m else None
+
+        nm = fld(namec)
+        if not nm:
+            continue
+        m2 = re.match(r"\s*(.*?)\s*[（(]([^)）]*)[)）]\s*$", nm)
+        name, code = (m2.group(1), m2.group(2)) if m2 else (nm, None)
+        t2 = fld(timec) or ""
+        parts, raw_room = jwiec_parse_time(t2)
+        room = norm_room(raw_room) if raw_room else ""
+        if not room and raw_room:            # 'Remark' placeholder -> varies, see 备注
+            room = "待定"
+        rec = {"num": fld("c_num"), "name": name, "code": code, "cat": fld("c_cat"),
+               "credit": fld("c_credit"), "teacher": fld(teacherc), "time": t2,
+               "room": room, "parts": parts}
+        for k, cls in (extrac or {}).items():
+            rec[k] = fld(cls)
+        out.append(rec)
+    return out
+
+
+def jwiec_kind(cat):
+    cat = cat or ""
+    if "必修" in cat:
+        return "必修"
+    if "实践" in cat or "见习" in cat:
+        return "实践"
+    return "选修"        # 选修课 / 任意选修课
+
+
+def apply_jwiec(catalog):
+    """Correct `catalog` in place from the jwiec available-courses page and build
+    the personal My-Timetable list from the selected-courses page.
+    Returns (my_courses, my_meta)."""
+    my_courses, my_meta = [], None
+    sel_path = jwiec_latest("selected_courses")
+    if sel_path:
+        for c in parse_jwiec_html(sel_path, "c_name4", "c_teacher3", "c_time2",
+                                  extrac={"remark": "c_remark", "exam": "c_examTime",
+                                          "selectCount": "c_selectCount"}):
+            try:
+                credits = float(c["credit"]) if c["credit"] else None
+            except ValueError:
+                credits = None
+            my_courses.append({
+                "num": c["num"], "course": c["name"], "code": c["code"],
+                "kind": jwiec_kind(c["cat"]), "cat": c["cat"], "credits": credits,
+                "teachers": [x for x in re.split(r"[、,，/]", c["teacher"] or "") if x.strip()],
+                "room": c["room"], "remark": c.get("remark"), "examTime": c.get("exam"),
+                "selectCount": c.get("selectCount"),
+                "segments": [{"day": p["day"], "periods": p["periods"],
+                              "weekFrom": p["weekFrom"], "weekTo": p["weekTo"],
+                              "parity": p["parity"], "room": c["room"]} for p in c["parts"]],
+            })
+        sv = sel_path.name[:8]
+        my_meta = {"source": "jwiec 已选课程",
+                   "count": len(my_courses),
+                   "totalCredits": round(sum(x["credits"] or 0 for x in my_courses), 1),
+                   "intake": 2024, "program": "中医",
+                   "savedAt": f"{sv[:4]}-{sv[4:6]}-{sv[6:8]}" if sv.isdigit() else None}
+
+    corrected = 0
+    avail_path = jwiec_latest("courses_available")
+    if avail_path:
+        jw_by_code = {}
+        for a in parse_jwiec_html(avail_path, "c_name", "c_teacher", "c_time",
+                                  extrac={"college": "c_college", "subscribe": "c_subscribe"}):
+            if a["code"]:
+                jw_by_code.setdefault(a["code"], []).append(a)
+        for sec in catalog:
+            cands = jw_by_code.get(sec.get("code"))
+            if not cands:
+                continue
+            pick = cands[0] if len(cands) == 1 else None
+            if pick is None:                 # a code with several 教学班: match by teacher
+                st = (sec.get("teacher") or "").strip()
+                for a in cands:
+                    at = (a.get("teacher") or "").strip()
+                    if st and at and (st in at or at in st):
+                        pick = a
+                        break
+            if not pick:
+                continue
+            try:
+                if pick.get("credit"):
+                    sec["credits"] = float(pick["credit"])
+            except ValueError:
+                pass
+            if pick.get("room") and pick["room"] != "待定":   # only concrete rooms override
+                sec["room"] = pick["room"]
+            if pick.get("teacher"):
+                sec["teacher"] = pick["teacher"]
+            if pick.get("college"):
+                sec["remark"] = pick["college"]
+            mm = re.match(r"\s*(\d+)\s*/\s*(\d+)", pick.get("subscribe") or "")
+            if mm:
+                sec["capacity"] = int(mm.group(1))
+                sec["enrolled"] = int(mm.group(2))
+            sec["jwiec"] = True
+            corrected += 1
+    print(f"[jwiec] myCourses={len(my_courses)} catalogCorrected={corrected}")
+    return my_courses, my_meta
+
+
 def main():
     calendar = json.loads((DATA / "calendar.json").read_text(encoding="utf-8"))
     plans = json.loads((DATA / "plans.json").read_text(encoding="utf-8"))
@@ -998,6 +1163,7 @@ def main():
     LAST_TEACH_WEEK = week_offset + teaching_weeks
     default_weeks = (week_offset + 1, LAST_TEACH_WEEK)
     catalog = load_catalog_pdf()
+    my_courses, my_meta = apply_jwiec(catalog)   # authoritative jwiec overlay + My Timetable
     catalog_by_name = {}
     for s in catalog:
         catalog_by_name.setdefault(norm(s["name"]), []).append(s)
@@ -1036,6 +1202,8 @@ def main():
         "periodTimes": calendar["periodTimes"],
         "calendar": calendar,
         "plans": plans,
+        "myCourses": my_courses,
+        "myMeta": my_meta,
         "groups": groups,
         "catalog": catalog,
     }

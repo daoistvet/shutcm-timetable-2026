@@ -247,6 +247,63 @@ def check_plans(data):
             info(f"plan {cohort}/{prog}: {len(plan['years'])} years OK")
 
 
+def check_mycourses(data, week_lo, week_hi):
+    """the personal My-Timetable list parsed from the jwiec selected-courses page"""
+    if "myCourses" not in data:
+        warn("mycourses", "DATA.myCourses absent (jwiec selected-courses not parsed)")
+        return
+    my = data["myCourses"]
+    meta = data.get("myMeta") or {}
+    if not isinstance(my, list):
+        fail("mycourses", "myCourses is not a list")
+        return
+    if not my:
+        warn("mycourses", "myCourses is empty")
+    if meta and meta.get("count") != len(my):
+        fail("mycourses",
+             f"myMeta.count={meta.get('count')} != len(myCourses)={len(my)}")
+    if meta and meta.get("totalCredits") is not None:
+        s = round(sum(c.get("credits") or 0 for c in my), 1)
+        if abs(s - meta["totalCredits"]) > 0.05:
+            warn("mycourses",
+                 f"myMeta.totalCredits={meta['totalCredits']} != sum={s}")
+    bad_kind = bad_seg = bad_week = ascii_room = 0
+    for c in my:
+        if not c.get("course"):
+            fail("mycourses", "a myCourses entry has no course name")
+        if c.get("kind") not in VALID_KINDS:
+            bad_kind += 1
+        segs = c.get("segments") or []
+        if not segs:
+            bad_seg += 1
+            info(f"[my] {c.get('course')!r} has no segments")
+        for s in segs:
+            if s.get("day") not in VALID_DAYS:
+                bad_seg += 1
+            ps = s.get("periods") or []
+            if not ps or any(not (1 <= p <= 12) for p in ps):
+                bad_seg += 1
+            wf, wt = s.get("weekFrom"), s.get("weekTo")
+            if wf is None or wt is None or not (week_lo <= wf <= wt <= week_hi):
+                bad_week += 1
+                info(f"[my] {c.get('course')!r} seg weeks {wf}-{wt} outside "
+                     f"{week_lo}-{week_hi}")
+        r = c.get("room")
+        if r and r.isascii() and r.isalpha():
+            ascii_room += 1
+            info(f"[my] ASCII-only room artifact {r!r}")
+    if bad_kind:
+        fail("mycourses", f"{bad_kind} myCourses with invalid kind")
+    if bad_seg:
+        fail("mycourses", f"{bad_seg} invalid myCourses segments (day/periods)")
+    if bad_week:
+        fail("mycourses",
+             f"{bad_week} myCourses segments with weeks outside {week_lo}-{week_hi}")
+    if ascii_room:
+        fail("mycourses", f"{ascii_room} ASCII-only room artifacts in myCourses")
+    info(f"myCourses={len(my)} credits={meta.get('totalCredits')}")
+
+
 def main():
     global VERBOSE
     if not DATA_JSON.exists():
@@ -264,6 +321,7 @@ def main():
     if rng:
         week_lo, week_hi, week_abs_hi = rng
         check_groups(data, week_lo, week_hi, week_abs_hi)
+        check_mycourses(data, week_lo, week_hi)
     check_catalog(data)
     check_plans(data)
 

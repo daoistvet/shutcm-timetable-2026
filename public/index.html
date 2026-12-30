@@ -34,6 +34,16 @@
     <div class="view-tabs" id="viewTabs" role="tablist"></div>
   </section>
 
+  <section id="view-mine" class="view" hidden>
+    <div class="toolbar">
+      <div class="toolbar-note" id="mineToolbarNote"></div>
+      <label class="switch"><input type="checkbox" id="thisWeekOnlyMine"><span data-i18n="thisWeekOnly">只看本周上课课程</span></label>
+      <button class="btn ghost" id="printBtnMine" data-i18n="print">打印 / Print</button>
+    </div>
+    <div class="grid-wrap"><div class="weekgrid" id="mineGrid"></div></div>
+    <div class="legend" id="mineLegend"></div>
+  </section>
+
   <section id="view-week" class="view" hidden>
     <div class="toolbar">
       <div class="toolbar-note" id="weekToolbarNote"></div>

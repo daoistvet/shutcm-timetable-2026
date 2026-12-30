@@ -6,8 +6,18 @@ node_modules/
 # agent scratch / debug artifacts (not part of the build)
 scripts/_dbg_*
 _tmp_agents_append.md
+_scratch/
 
-# .qoder: ignore local settings, but track the shared knowledge wiki + rule
+# personal 教务处 (jwiec) account exports: saved while logged in, they embed the
+# student's name + portal URLs. The repo is PUBLIC — keep the raw dumps local.
+# build.py reads them from here; their parsed result ships in public/data.js.
+input/jwiec/
+
+# .qoder: ignore local settings, but track the shared knowledge wiki + rule,
+# the project hook config and the hook scripts themselves
 .qoder/*
 !.qoder/wiki/
+.qoder/wiki/credentials.md
 !.qoder/rules/
+!.qoder/settings.json
+!.qoder/hooks/
