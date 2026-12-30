@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-30 22:10",
+ "generatedAt": "2026-12-30 23:42",
  "semester": {
   "active": "S2",
   "label": "2026-2027学年 第二学期",
@@ -1316,12 +1316,109 @@
      "room": "国教院210"
     }
    ]
+  },
+  {
+   "num": "60",
+   "course": "中医养生学",
+   "code": "20.157.9.1",
+   "kind": "选修",
+   "cat": "任意选修课",
+   "credits": 2.0,
+   "teachers": [
+    "周典"
+   ],
+   "room": "国教院210",
+   "remark": "",
+   "examTime": "任课老师，自行安排",
+   "selectCount": 30,
+   "segments": [
+    {
+     "day": "thu",
+     "periods": [
+      1,
+      2
+     ],
+     "weekFrom": 16,
+     "weekTo": 29,
+     "parity": null,
+     "room": "国教院210"
+    }
+   ]
+  },
+  {
+   "num": "141",
+   "course": "推拿手法学",
+   "code": "04.022.9.6",
+   "kind": "选修",
+   "cat": "选修课",
+   "credits": 3.5,
+   "teachers": [
+    "赵吉忠"
+   ],
+   "room": "标713",
+   "remark": "",
+   "examTime": "任课老师，自行安排",
+   "selectCount": 28,
+   "segments": [
+    {
+     "day": "wed",
+     "periods": [
+      10,
+      11,
+      12,
+      1
+     ],
+     "weekFrom": 19,
+     "weekTo": 20,
+     "parity": null,
+     "room": "标713"
+    },
+    {
+     "day": "wed",
+     "periods": [
+      10,
+      11,
+      12,
+      1
+     ],
+     "weekFrom": 16,
+     "weekTo": 17,
+     "parity": null,
+     "room": "标713"
+    },
+    {
+     "day": "wed",
+     "periods": [
+      10,
+      11,
+      12,
+      1
+     ],
+     "weekFrom": 26,
+     "weekTo": 28,
+     "parity": null,
+     "room": "标713"
+    },
+    {
+     "day": "wed",
+     "periods": [
+      10,
+      11,
+      12,
+      1
+     ],
+     "weekFrom": 22,
+     "weekTo": 24,
+     "parity": null,
+     "room": "标713"
+    }
+   ]
   }
  ],
  "myMeta": {
   "source": "jwiec 已选课程",
-  "count": 7,
-  "totalCredits": 24.5,
+  "count": 9,
+  "totalCredits": 30.0,
   "intake": 2024,
   "program": "中医",
   "savedAt": "2026-12-30"

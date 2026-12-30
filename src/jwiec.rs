@@ -21,7 +21,9 @@ use reqwest::Url;
 
 // The server degrades pages to empty placeholders for UAs carrying non-browser
 // tokens (verified live: "shutcm-ingest/0.1" suffix -> c_result None list).
-const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+// Override at runtime via --user-agent / SHUTCM_USER_AGENT / shutcm-ingest.conf
+// (see main.rs resolve_user_agent); keep it a real browser string.
+pub const DEFAULT_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 use crate::captcha::CaptchaOcr;
 use crate::parse;
@@ -61,21 +63,22 @@ pub struct JwiecClient {
     jar: Arc<Jar>,
     base: Url,
     root: PathBuf,
+    ua: String,
     /// Timestamp of the last outbound jwiec request (owner rule 2026-12-31:
     /// jwiec blocks clients whose requests arrive faster than every 11 s).
     last_req: std::cell::RefCell<Option<std::time::Instant>>,
 }
 
 impl JwiecClient {
-    pub fn new(root: &Path) -> Result<Self> {
+    pub fn new(root: &Path, ua: &str) -> Result<Self> {
         let jar = Arc::new(Jar::default());
         let client = Client::builder()
             .cookie_provider(jar.clone())
-            .user_agent(UA)
+            .user_agent(ua)
             .timeout(Duration::from_secs(40))
             .build()?;
         let base = Url::parse(BASE)?;
-        let me = Self { client, jar, base, root: root.to_path_buf(), last_req: std::cell::RefCell::new(None) };
+        let me = Self { client, jar, base, root: root.to_path_buf(), ua: ua.to_string(), last_req: std::cell::RefCell::new(None) };
         me.load_cookies();
         Ok(me)
     }
@@ -108,7 +111,7 @@ impl JwiecClient {
         let jar = Arc::new(Jar::default());
         self.client = Client::builder()
             .cookie_provider(jar.clone())
-            .user_agent(UA)
+            .user_agent(self.ua.as_str())
             .timeout(Duration::from_secs(40))
             .build()?;
         self.jar = jar;
@@ -221,6 +224,8 @@ impl JwiecClient {
     /// the real list comes from POST searchCourseViewAction.action (the 刷新/Flash
     /// button), which only works after the portal init action has seeded the
     /// session (verified live 2026-12-30: without it every field is null).
+    /// The seeding occasionally does not stick (observed 2026-12-30 evening:
+    /// success=false, message=null) — so retry POST + re-seed a few times.
     /// The JSON is rendered back into the template's cS_item HTML so the same
     /// parser handles live and saved pages.
     fn load_available_list(&self, html: &str) -> Result<String> {
@@ -230,23 +235,46 @@ impl JwiecClient {
         let re_ct = regex::Regex::new(r#"courseTimeId=["']?(\d+)"#)?;
         let ct = re_ct.captures(html).map(|c| c[1].to_string())
             .context("no courseTimeId attribute on available page")?;
+        let mut last_err = String::from("no attempt made");
+        for attempt in 1..=3 {
+            self.throttle();
+            let resp = self
+                .client
+                .post(format!("{BASE}/courseselectionclient/student/searchCourseViewAction.action"))
+                .form(&[("courseTimeId", ct.as_str()), ("query", " "), ("pageNo", "1"), ("pageSize", "500")])
+                .send()
+                .context("POST searchCourseViewAction")?;
+            let v: serde_json::Value = resp.json().context("searchCourseView response not JSON")?;
+            if v.get("success").and_then(|s| s.as_bool()) == Some(true) {
+                let list = v.get("courseViewList").and_then(|l| l.as_array()).cloned().unwrap_or_default();
+                if !list.is_empty() {
+                    eprintln!("[available] list loaded via POST searchCourseViewAction: {} courses", list.len());
+                    return Ok(render_course_view(&list));
+                }
+                last_err = "success=true but empty courseViewList".to_string();
+            } else {
+                last_err = format!("success=false message={:?}", v.get("message"));
+            }
+            eprintln!("[available] attempt {attempt} failed ({last_err}); re-seeding portal session");
+            self.portal_init()?;
+        }
+        bail!("searchCourseViewAction failed after 3 attempts (last: {last_err})")
+    }
+
+    /// GET /portalJson/initPortalPageAction.action — seeds the session context
+    /// searchCourseViewAction requires. Response content is not documented; a
+    /// non-success status is the only hard failure. Returns the body length so
+    /// callers can log whether the server actually answered.
+    fn portal_init(&self) -> Result<usize> {
         self.throttle();
-        let resp = self
-            .client
-            .post(format!("{BASE}/courseselectionclient/student/searchCourseViewAction.action"))
-            .form(&[("courseTimeId", ct.as_str()), ("query", " "), ("pageNo", "1"), ("pageSize", "500")])
-            .send()
-            .context("POST searchCourseViewAction")?;
-        let v: serde_json::Value = resp.json().context("searchCourseView response not JSON")?;
-        if v.get("success").and_then(|s| s.as_bool()) != Some(true) {
-            bail!("searchCourseViewAction success=false (portal init missing? message={:?})", v.get("message"));
+        let url = format!("{BASE}/portalJson/initPortalPageAction.action");
+        let resp = self.client.get(&url).send().with_context(|| format!("GET {url}"))?;
+        let status = resp.status();
+        let body = resp.text().context("portal init body")?;
+        if !status.is_success() {
+            bail!("portal init HTTP {status}");
         }
-        let list = v.get("courseViewList").and_then(|l| l.as_array()).cloned().unwrap_or_default();
-        if list.is_empty() {
-            bail!("searchCourseViewAction returned an empty course list");
-        }
-        eprintln!("[available] list loaded via POST searchCourseViewAction: {} courses", list.len());
-        Ok(render_course_view(&list))
+        Ok(body.len())
     }
 
     /// Fetch both course pages, save dated HTML snapshots under input/jwiec/,
@@ -271,8 +299,23 @@ impl JwiecClient {
 
         let available_raw = self.get(AVAILABLE_PATH).context("fetching available courses")?;
         // seeds the session context the list action requires
-        self.get("/portalJson/initPortalPageAction.action").context("portal init before course list")?;
-        let available_html = self.load_available_list(&available_raw)?;
+        let init_len = self.portal_init().context("portal init before course list")?;
+        eprintln!("[available] portal init ok ({} bytes)", init_len);
+        let available_html = match self.load_available_list(&available_raw) {
+            Ok(h) => h,
+            Err(e) => {
+                // Never clobber the previous good available dump on a transient
+                // server-side seeding failure — selected was already refreshed.
+                eprintln!("[available] fetch failed: {e:#}");
+                if available_raw.contains("无选课课程") {
+                    eprintln!("[available] NOTE: the jwiec page itself shows 无选课课程 — the current selection round");
+                    eprintln!("[available] offers no courses to select right now (server-side state, not a client bug).");
+                    eprintln!("[available] Re-run `jwiec` when the round's course pool opens (window ends 2027-01-01 14:00).");
+                }
+                eprintln!("[available] keeping previous snapshots and dumps; selected data above IS updated.");
+                return Ok(());
+            }
+        };
         let available_snap = snap_dir.join(format!("{date}_jwiec_courses_available.html"));
         std::fs::write(&available_snap, &available_html)?;
         let available = parse::parse_courses(&available_html);

@@ -64,6 +64,8 @@ are per-student, not per-class).
 
 ```
 docs/                  dated handover / reference notes (YYYYMMDD_ prefix)
+  20261230_USER-GUIDE.md   end-user walkthroughs: course re-selection (Workflow A) and
+                       new Excel/PDF/calendar ingestion (Workflow B) + troubleshooting
 input/                 source files (timetable + catalogue PDFs/XLS, plan PDFs, calendar image)
   jwiec/               教务处 selected/available course exports — local only (gitignored)
 data/
@@ -77,6 +79,9 @@ vercel.json            static deployment config (output directory = public)
 ```
 
 ## Regenerating for a new semester
+
+> Non-technical, step-by-step versions of everything below (with exact commands,
+> expected output and an error table): **`docs/20261230_USER-GUIDE.md`**.
 
 1. Drop the new semester's timetable + catalogue files into `input/` and update
    `TIMETABLE_PDF` / `CATALOG_PDF` (or the dormant `TIMETABLE_XLS` / `CATALOG_XLS`)

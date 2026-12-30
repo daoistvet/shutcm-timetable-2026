@@ -8,6 +8,9 @@ scripts/_dbg_*
 _tmp_agents_append.md
 _scratch/
 
+# machine-local tool settings (see header comment inside the file)
+shutcm-ingest.conf
+
 # Rust ingest tool: build output lives in D:\cache (CARGO_TARGET_DIR), but
 # ignore a local target/ too; vendored OCR binaries are re-created by
 # scripts/setup_ocr_vendor.py (charset JSON stays tracked — plain data).

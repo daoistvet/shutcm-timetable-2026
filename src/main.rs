@@ -28,8 +28,46 @@ struct Cli {
     #[arg(long, global = true)]
     root: Option<PathBuf>,
 
+    /// User-Agent sent to jwiec.shutcm.edu.cn. Priority: this flag >
+    /// SHUTCM_USER_AGENT env > shutcm-ingest.conf at the repo root > default.
+    /// Keep a real browser string — jwiec serves empty pages to bot tokens.
+    #[arg(long, global = true)]
+    user_agent: Option<String>,
+
     #[command(subcommand)]
     cmd: Cmd,
+}
+
+/// Resolve the jwiec User-Agent: --user-agent flag > SHUTCM_USER_AGENT env >
+/// shutcm-ingest.conf (a `user_agent = "..."` line, or the first bare non-comment
+/// line) > jwiec::DEFAULT_UA.
+fn resolve_user_agent(cli_ua: Option<&str>, root: &std::path::Path) -> String {
+    if let Some(ua) = cli_ua {
+        return ua.to_string();
+    }
+    if let Ok(ua) = std::env::var("SHUTCM_USER_AGENT") {
+        let ua = ua.trim();
+        if !ua.is_empty() {
+            return ua.to_string();
+        }
+    }
+    if let Ok(text) = std::fs::read_to_string(root.join("shutcm-ingest.conf")) {
+        for line in text.lines() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let val = match line.split_once(['=', ':']) {
+                Some((k, v)) if k.trim().eq_ignore_ascii_case("user_agent") => v.trim(),
+                _ => line,
+            };
+            let val = val.trim_matches(|c| c == '"' || c == '\'').trim();
+            if !val.is_empty() {
+                return val.to_string();
+            }
+        }
+    }
+    jwiec::DEFAULT_UA.to_string()
 }
 
 #[derive(Subcommand)]
@@ -103,7 +141,9 @@ fn main() -> Result<()> {
             if llm {
                 validate_provider(provider.as_deref())?;
             }
-            let mut client = jwiec::JwiecClient::new(&root)?;
+            let ua = resolve_user_agent(cli.user_agent.as_deref(), &root);
+            eprintln!("[ua] using User-Agent: {}", ua);
+            let mut client = jwiec::JwiecClient::new(&root, &ua)?;
             client.ensure_login(&root)?;
             client.fetch_and_dump()?;
             if llm {
