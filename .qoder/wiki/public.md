@@ -1,39 +1,39 @@
-# Module: public
+# Module: `public`
 
 ## Purpose
-Serves as the static, dependency-free frontend for the SHUTCM international-student timetable application. It handles rendering of weekly schedules, course planning (electives/practice), and curriculum roadmaps based on a pre-loaded global data object. The module includes built-in internationalization (i18n) supporting Chinese (`zh`) and English interfaces.
+The static front-end for the SHUTCM international-student timetable system. It provides a dependency-free, single-page application (SPA) experience that renders course schedules, elective planning tools, and curriculum roadmaps based on pre-loaded JSON data. The interface supports multiple views (Weekly Schedule, Course Planning, Course Catalog, Training Plan) and includes client-side state management for user selections and sharing via URL parameters.
 
 ## Key files
-*   `public/app.js` (43 KB): Core application logic. Defines the `I18N` dictionary, manages state via `window.DATA`, and handles UI interactions such as view switching (Week/Plan/Courses/Roadmap), filtering, and sharing.
-*   `public/data.js` (207 KB): Static dataset containing all course, schedule, and cohort information. Exposed globally as `window.DATA`.
-*   `public/index.html` (3 KB): Entry point HTML structure.
-*   `public/styles.css` (16 KB): Styling for the timetable grid, badges, and interactive elements.
+*   **`public/app.js`** (~43 KB): Core logic for rendering, state management, i18n dictionary (`I18N`), event handling, and view switching. Consumes global `window.DATA`.
+*   **`public/data.js`** (~212 KB): Static dataset containing all course information, cohorts, semesters, and scheduling constraints. Exposed as `window.DATA`.
+*   **`public/index.html`**: Entry point; loads CSS, JS, and initializes the app.
+*   **`public/styles.css`**: Styling for the timetable grid, plan cards, badges, and responsive layout.
 
 ## Interfaces and data flow
-*   **Global Data Injection**: The application relies entirely on `window.DATA` being defined before `app.js` executes. `app.js` reads this constant directly:
-    ```javascript
-    const DATA = window.DATA;
-    ```
-*   **Internationalization Interface**: The `I18N` object in `app.js` provides localized strings and dynamic badge generators. Key methods include:
-    *   `weekBadge(w, range)`: Generates week-specific labels (e.g., "第X周 · Range").
-    *   `intakeTab(y)`: Labels cohorts by year (e.g., "2023 级").
-    *   View toggles: `viewWeek`, `viewPlan`, `viewCourses`, `viewRoadmap`.
-*   **User Interaction Flow**:
-    1.  User selects a view mode (e.g., "选课规划" / Course Planning).
-    2.  App filters `DATA` based on current cohort/intake.
-    3.  Mandatory courses are displayed as fixed; electives allow checkbox selection (`planTitleElective`).
-    4.  Credit accumulation is tracked against targets (`creditTarget`, `creditNow`).
-    5.  Sharing functionality generates a copyable link (`share`, `copied`).
+1.  **Data Initialization**:
+    *   `data.js` executes first, attaching a large object to `window.DATA`.
+    *   `app.js` retrieves this via `const DATA = window.DATA;`.
+2.  **Rendering Engine**:
+    *   The app uses template literals and DOM manipulation (no framework) to render views based on the active tab (`viewWeek`, `viewPlan`, etc.).
+    *   State is managed locally within `app.js` scope, reflecting user interactions like selecting electives or filtering by cohort.
+3.  **i18n System**:
+    *   A hardcoded `I18N` object in `app.js` contains keys for Chinese labels (e.g., `siteTitle`, `weekBadge`, `planTitleElective`).
+    *   Functions like `weekBadge(w, range)` are used to dynamically generate text strings.
+4.  **Sharing Mechanism**:
+    *   Supports generating shareable links (`share: "复制分享链接"`) likely encoding current selection states into URL query parameters.
+5.  **External Dependencies**:
+    *   None. The module is explicitly designed as a "static front-end (no dependencies)."
 
 ## Conventions
-*   **Strict Mode**: `app.js` begins with `"use strict";`.
-*   **No Dependencies**: Explicitly stated in the header comment; no external libraries (jQuery, React, etc.) are used.
-*   **Chinese-First i18n**: The primary language keys and default labels are in Chinese (`zh`), with English translations provided for specific tracks or interface elements (e.g., `trackEnglish`, `print: "打印 / Print"`).
-*   **Badge Naming**: Status indicators use consistent suffixes like `Badge` (e.g., `examBadge`, `breakBadge`, `holidayBadge`).
-*   **Credit Terminology**: Uses `creditsUnit` ("学分") and distinguishes between mandatory (`planTitleMandatory`) and elective (`planTitleElective`) categories.
+*   **Strict Mode**: All JavaScript runs under `"use strict";`.
+*   **Global Namespace Pollution Avoidance**: Data is passed via `window.DATA` rather than ES modules or bundlers, suitable for direct browser execution without build steps.
+*   **Hardcoded UI Strings**: All user-facing text is defined in the `I18N` constant at the top of `app.js`. Adding new languages requires extending this object.
+*   **View Switching Logic**: Uses specific keys in `I18N` (e.g., `viewWeek`, `viewPlan`) to toggle visibility of main sections.
+*   **Credit Calculation**: Client-side logic tracks selected elective credits against targets (`creditNow`, `creditTarget`) using data from `DATA`.
 
 ## Pitfalls
-*   **Data Coupling**: Since `data.js` is ~207 KB and loaded synchronously via `window.DATA`, any change to the data structure requires immediate updates to `app.js` parsing logic. There is no API abstraction layer.
-*   **Hardcoded Logic**: Business rules for credit targets and elective constraints (e.g., "pick one" groups) are likely embedded in `app.js` rather than driven purely by metadata in `data.js`. Verify if new curriculum changes require code edits vs. data-only updates.
-*   **Language Mixing**: UI strings mix Chinese and English within single keys (e.g., `print: "打印 / Print"`). Ensure CSS handles mixed-width text correctly to avoid layout shifts.
-*   **Static State**: The app appears to manage selection state client-side only. If persistence across reloads is required, it must be implemented via localStorage or URL parameters, which may not be fully supported in the current excerpt.
+*   **Large Bundle Size**: `data.js` is ~212 KB uncompressed. This impacts initial load time, especially on slow connections, as it must be fully parsed before any UI interaction occurs.
+*   **No Build Process**: Since there are no dependencies or bundlers, minification or tree-shaking is not automatically applied. Manual optimization may be required if performance degrades.
+*   **State Persistence**: User selections (electives) are likely ephemeral unless explicitly saved to `localStorage` or encoded in the URL. Refreshing without a share link may reset the plan.
+*   **Hardcoded Data Updates**: Updating the timetable requires modifying `data.js` directly. There is no API integration; stale data will persist until the file is replaced and cached headers are cleared.
+*   **Browser Compatibility**: Relies on modern ES6+ features (template literals, arrow functions, `const/let`). Ensure target browsers support these without transpilation.

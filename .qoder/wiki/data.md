@@ -1,25 +1,25 @@
-# Module: data
+### Purpose
+The `data` module provides static configuration and reference data for the academic scheduling system. It defines the institutional calendar structure (periods, blocks, holidays), active semester context, and detailed curriculum plans including credit requirements and course modules.
 
-## Purpose
-This module stores static configuration and reference data for the academic scheduling system. It defines the institutional calendar (period times, semester dates), active semester state, and curriculum plans (credit requirements, course modules) for specific academic years and majors.
+### Key files
+*   **`data/calendar.json`**: Defines the global academic calendar for the 2026-2027 academic year. Contains period time slots (`8:00-8:40` to `19:40-20:20`), daily blocks (Morning/Afternoon/Evening), and semester-specific metadata including start dates, week counts, exam periods, and holiday definitions.
+*   **`data/plans.json`**: Stores curriculum structures keyed by intake year (e.g., `"2024"`). Includes program details (name, degree type, total credits) and breakdown of mandatory/elective/practice credits along with specific course modules.
+*   **`data/semester.json`**: A lightweight runtime configuration specifying the currently active semester (`"S2"`), its label, date range, and teaching week count.
 
-## Key files
-*   `data/calendar.json`: Defines the master academic calendar for the 2026-2027 year. Includes period time slots (1-12), daily blocks (Morning/Afternoon/Evening), and detailed semester metadata (start/end dates, exam weeks, holidays, and teaching week counts).
-*   `data/plans.json`: Stores curriculum structures keyed by academic year (e.g., "2024") and major (e.g., "中医"). Contains degree credit breakdowns (mandatory, elective, practice) and lists of course modules with counts and credit values.
-*   `data/semester.json`: Holds the current active semester context. Defines which semester is currently in view (`active`), its label, date range, and total teaching weeks.
+### Interfaces and data flow
+*   **Calendar Resolution**: Applications use `calendar.json` to map abstract period IDs (1-12) to concrete time strings and group them into logical blocks (`morning`, `afternoon`, `evening`).
+*   **Semester Context**: `semester.json` acts as a pointer or state indicator, identifying which semester ID from `calendar.json` is currently relevant for UI display or logic calculations.
+*   **Curriculum Validation**: `plans.json` provides the source of truth for credit constraints and course categorization (e.g., "Public Basic Courses", "Medical Basic Courses") required for schedule generation or student progress tracking.
 
-## Interfaces and data flow
-*   **Calendar Lookup**: Consumers read `calendar.json` to map period IDs to time strings via `periodTimes` or to group periods into blocks via `blocks`. Semester-specific dates are retrieved from the `semesters` array within this file.
-*   **Curriculum Retrieval**: Applications query `plans.json` using a nested key structure: `[year][major]` to retrieve `degree` totals and `modules` arrays for progress tracking or requirement validation.
-*   **State Context**: The application reads `semester.json` to determine the `active` semester ID (e.g., "S2"), which likely serves as a filter or default selection when querying data from `calendar.json` or displaying current schedules.
+### Conventions
+*   **Period Numbering**: Periods are integer keys `1` through `12`. Periods 1-5 constitute the Morning block, 6-9 the Afternoon block, and 10-12 the Evening block.
+*   **Date Format**: All dates in JSON files follow ISO 8601 format (`YYYY-MM-DD`).
+*   **Bilingual Labels**: Most structural elements include both Chinese (`label`) and English (`labelEn`) fields to support internationalization.
+*   **Program Keys**: In `plans.json`, programs are nested under their intake year string (e.g., `"2024"` -> `"中医"`).
+*   **Credit Types**: Credits in `plans.json` are categorized strictly into `mandatory`, `elective`, and `practice` within the `degree` object.
 
-## Conventions
-*   **Language Support**: All JSON objects include paired fields for Chinese and English labels (e.g., `label` / `labelEn`, `program` / `programEn`) to support bilingual UI rendering.
-*   **Date Format**: ISO 8601 format (`YYYY-MM-DD`) is used consistently for all date fields (`firstWeekMonday`, `examStart`, `start`, `end`).
-*   **Period Indexing**: Periods are represented as string keys ("1" through "12") in `periodTimes` but referenced as integer arrays in `blocks.periods`.
-*   **Semester IDs**: Semesters use short codes like "S1", "S2" for internal identification.
-
-## Pitfalls
-*   **Type Mismatch in Calendar**: When mapping `blocks` to `periodTimes`, note that `blocks.periods` contains integers while `periodTimes` uses string keys. Explicit type conversion is required during lookup.
-*   **Static vs. Active Data**: `calendar.json` contains multiple semesters (e.g., S1 details shown in excerpt), but `semester.json` dictates the single `active` semester. Do not assume the first entry in `calendar.semesters` is the current one; always cross-reference with `semester.json.active`.
-*   **Year-Specific Plans**: `plans.json` is keyed by year (e.g., "2024"). Ensure the correct academic year is selected based on the student's intake year, not necessarily the current calendar year.
+### Pitfalls
+*   **Hardcoded Academic Year**: `calendar.json` is specific to the 2026-2027 academic year. Changing the active year requires updating this file entirely; it does not dynamically generate dates based on current system time.
+*   **Semester Mismatch**: Ensure the `active` field in `semester.json` matches an existing `id` in the `semesters` array of `calendar.json`. If `semester.json` points to `"S2"` but `calendar.json` only defines `"S1"`, downstream logic will fail.
+*   **Period Gaps**: Note that there is no period defined between 12:00 and 13:30 (lunch break) and 16:40 and 18:00 (dinner break). Do not assume continuous hourly increments across all 12 periods.
+*   **Plan Versioning**: `plans.json` uses intake years as top-level keys. Students admitted in different years may have different curriculum structures even if they share the same major name. Always query the plan corresponding to the student's admission year.

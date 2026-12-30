@@ -14,7 +14,28 @@ const I18N = {
     intakeTab: (y) => `${y} 级`,
     intakeSub: (n) => `第${n}学年`,
     viewMine: "我的课表", viewWeek: "周课表", viewPlan: "选课规划", viewCourses: "课程总目录", viewRoadmap: "培养计划",
-    myEmpty: "暂无已选课程数据（等待 jwiec 已选课程页面）",
+    myttUpload: "上传已选课程 JSON",
+    myttUploadHint: "上传从教务系统（jwiec）导出的已选课程 JSON 文件。数据仅保存在本机浏览器（localStorage），不会发送到任何服务器；查看时需输入学号验证。",
+    myttNoData: "尚无个人课表数据",
+    myttLocked: "个人课表已锁定",
+    myttUnlock: "输入学号解锁",
+    myttPromptSet: "首次上传：请设置你的学号（用作查看密码，例如 2024511556）",
+    myttPromptUnlock: "请输入学号以查看我的课表",
+    myttWrongId: "学号不正确 — 未显示任何个人数据",
+    myttInvalid: "文件无效：应为已选课程 JSON 数组，且每项需包含 name 与 segs 字段",
+    myttParseError: "无法解析该 JSON 文件",
+    myttSaveError: "无法在本机保存数据（localStorage 不可用）",
+    myttNoCrypto: "当前环境不支持 Web Crypto（需通过 localhost 或 https 访问）",
+    myttClear: "清除我的数据",
+    myttClearConfirm: "确定删除本机保存的课表数据与学号验证信息吗？此操作不可恢复。",
+    myttReplace: "重新上传",
+    myttWeek: "教学周",
+    myttWeekOpt: (w) => `第${w}周`,
+    myttGridView: "周课表",
+    myttListView: "列表",
+    myttNote: (n, cr, w) => `我的课表 · 共${n}门 / ${fmtCredits(cr)}学分 · 第${w}周`,
+    myttGridHint: "仅显示所选教学周内上课的课程段（含单/双周过滤）",
+    myttListHint: "列表显示全部课程与原始字段，不受教学周筛选影响",
     thisWeekOnly: "只看本周上课课程",
     print: "打印 / Print",
     planTitleMandatory: "必修课（固定）",
@@ -38,7 +59,7 @@ const I18N = {
     scopeAll: "全部项目",
     trackChinese: "中文授课", trackEnglish: "English", trackThai: "泰国班", trackImu: "IMU", trackLang: "汉语言",
     searchPh: "搜索课程 / 教师 / 教室…",
-    thCode: "课程编号", thName: "课程名称", thCredits: "学分", thTime: "上课时间", thTeacher: "教师", thRoom: "教室", thNote: "备注",
+    thCode: "课程编号", thName: "课程名称", thCredits: "学分", thTime: "上课时间", thTeacher: "教师", thRoom: "教室", thNote: "备注", thExam: "考试时间",
     roadmapPending: "该年级 / 专业的指导性教学计划（PDF）暂未提供，周课表与选课规划功能已可用。计划文本提供后将在此展示五年课程路线图。",
     roadmapCurrent: "本学期",
     mKind: "类型", mCode: "课程编号", mCredits: "学分", mHours: "学时", mTeacher: "任课教师",
@@ -49,7 +70,7 @@ const I18N = {
     noCourses: "没有符合条件的课程",
     legendMandatory: "必修", legendElective: "选修", legendPractice: "实践 / 见习", legendPickOne: "任选一项",
     legendDim: "淡色 = 本周无课",
-    footerLegend: "图例：※ 必修课　★ 选修课　△ 实践课　·  节次时间与学期周次依据校历",
+    footerLegend: "图例：※ 必修课　★ 选修课　△ 实践课　·　节次时间与学期周次依据校历",
     footerSource: "数据来源：2026-2027-1国际学生推荐课程表（20260912）、国际学生教室安排（选课目录）、2024年中医学专业指导性教学计划、2026–2027学年校历；我的课表来自教务处（jwiec）已选课程。",
     weekRangeLabel: (a, b) => `第${a}–${b}周`,
     everyWeek: "每周",
@@ -57,7 +78,10 @@ const I18N = {
     perWeek: (n) => `${n}节/周`,
     langSwitchTo: "EN",
     selectDay: "选择星期",
-    freeTBD: "待定",
+    periodRange: (a, b) => `${a}–${b}节`,
+    periodList: (l) => `${l}节`,
+    actualSlot: "实际时段",
+    roomRule: "普通教室按“楼号+房间号”连写：10号楼105 → 10105、8206 → 8206",
   },
   en: {
     siteTitle: "International Student Timetable",
@@ -68,7 +92,28 @@ const I18N = {
     intakeTab: (y) => `Intake ${y}`,
     intakeSub: (n) => `Year ${n}`,
     viewMine: "My Timetable", viewWeek: "Weekly", viewPlan: "Plan electives", viewCourses: "All courses", viewRoadmap: "Degree roadmap",
-    myEmpty: "No selected-course data yet (awaiting the jwiec selected-courses page)",
+    myttUpload: "Upload selected-courses JSON",
+    myttUploadHint: "Upload the selected-courses JSON exported from the jwiec system. Data stays in this browser only (localStorage) and is never sent to any server; viewing it requires your School ID.",
+    myttNoData: "No personal timetable data yet",
+    myttLocked: "Personal timetable locked",
+    myttUnlock: "Enter School ID to unlock",
+    myttPromptSet: "First upload: set your School ID (used as the viewing password, e.g. 2024511556)",
+    myttPromptUnlock: "Enter your School ID to view My Timetable",
+    myttWrongId: "Wrong School ID — no personal data shown",
+    myttInvalid: "Invalid file: expected a selected-courses JSON array where each item has name and segs",
+    myttParseError: "Could not parse the JSON file",
+    myttSaveError: "Could not save data in this browser (localStorage unavailable)",
+    myttNoCrypto: "Web Crypto is unavailable in this context (serve over localhost or https)",
+    myttClear: "Clear my data",
+    myttClearConfirm: "Delete the timetable data and School-ID verification stored in this browser? This cannot be undone.",
+    myttReplace: "Re-upload",
+    myttWeek: "Week",
+    myttWeekOpt: (w) => `Week ${w}`,
+    myttGridView: "Weekly grid",
+    myttListView: "List",
+    myttNote: (n, cr, w) => `My Timetable · ${n} courses / ${fmtCredits(cr)} cr. · week ${w}`,
+    myttGridHint: "Only segments running in the selected week are shown (odd/even weeks filtered)",
+    myttListHint: "The list shows every course with its raw fields, unfiltered by week",
     thisWeekOnly: "Only courses running this week",
     print: "Print",
     planTitleMandatory: "Mandatory courses (fixed)",
@@ -92,7 +137,7 @@ const I18N = {
     scopeAll: "All programs",
     trackChinese: "Chinese-taught", trackEnglish: "English", trackThai: "Thai program", trackImu: "IMU", trackLang: "Chinese language",
     searchPh: "Search course / teacher / room…",
-    thCode: "Code", thName: "Course", thCredits: "Cr.", thTime: "Schedule", thTeacher: "Teacher", thRoom: "Room", thNote: "Notes",
+    thCode: "Code", thName: "Course", thCredits: "Cr.", thTime: "Schedule", thTeacher: "Teacher", thRoom: "Room", thNote: "Notes", thExam: "Exam time",
     roadmapPending: "The guided teaching plan (PDF) for this intake / program is not available yet — the weekly timetable and elective planner already work. The 5-year roadmap will appear here once the plan is provided.",
     roadmapCurrent: "Current",
     mKind: "Type", mCode: "Course code", mCredits: "Credits", mHours: "Hours", mTeacher: "Teachers",
@@ -103,7 +148,7 @@ const I18N = {
     noCourses: "No matching courses",
     legendMandatory: "Mandatory", legendElective: "Elective", legendPractice: "Practice / attachment", legendPickOne: "Pick one",
     legendDim: "Dimmed = not running this week",
-    footerLegend: "Legend: ※ mandatory　★ elective　△ practice　·  Period times and week numbers follow the academic calendar",
+    footerLegend: "Legend: ※ mandatory · ★ elective · △ practice — period times and week numbers follow the academic calendar",
     footerSource: "Sources: recommended timetable 2026-2027-1 (20260912), course-selection catalogue, 2024 TCM guided teaching plan, 2026–2027 academic calendar; My Timetable from the jwiec selected-courses export.",
     weekRangeLabel: (a, b) => `wks ${a}–${b}`,
     everyWeek: "weekly",
@@ -111,14 +156,22 @@ const I18N = {
     perWeek: (n) => `${n} pd/wk`,
     langSwitchTo: "中",
     selectDay: "Pick a day",
-    freeTBD: "TBD",
+    periodRange: (a, b) => `periods ${a}–${b}`,
+    periodList: (l) => `periods ${l}`,
+    actualSlot: "actual time",
+    roomRule: "Standard rooms are shown as building+room digits: 10号楼105 → 10105, 8206 → 8206",
   },
 };
 let LANG = localStorage.getItem("shutcm.lang") || "zh";
 const t = (k, ...a) => {
   const f = I18N[LANG][k] !== undefined ? I18N[LANG][k] : I18N.zh[k];
+  if (f === undefined) console.warn("[i18n] missing key: " + k);   // coverage guard
   return typeof f === "function" ? f(...a) : f;
 };
+/* Punctuation that must not leak across languages. */
+const P = (zh, en) => (LANG === "zh" ? zh : en);
+/* English pluralises the credit unit; Chinese does not. */
+const creditsUnitOf = (n) => (LANG === "zh" ? "学分" : (Math.abs(Number(n) - 1) < 1e-9 ? "credit" : "credits"));
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_ZH = { mon: "一", tue: "二", wed: "三", thu: "四", fri: "五" };
@@ -145,15 +198,16 @@ function decodeRoom(room) {
   if (r === "标准化")
     return { short: "标准化", building: LANG === "zh" ? "标准化临床技能教室" : "Standardized clinical skills center" };
   if ((m = r.match(/^(\d+)号楼(\d+)$/)))
-    return { short: `${m[1]}号楼${m[2]}`, building: LANG === "zh" ? `${m[1]}号楼 ${m[2]}教室` : `Building ${m[1]}, room ${m[2]}` };
+    return { short: `${m[1]}${m[2]}`, building: LANG === "zh" ? `${m[1]}号楼 ${m[2]}教室` : `Building ${m[1]}, room ${m[2]}` };
   if ((m = r.match(/^解剖楼(\d+)$/)))
     return { short: `解剖楼${m[1]}`, building: LANG === "zh" ? "解剖楼" : "Anatomy building" };
   if ((m = r.match(/^([\u4e00-\u9fa5]{2,4}医院)(.*)$/)))
     return { short: r, building: LANG === "zh" ? "附属医院临床教室" : "Teaching hospital clinic room" };
+  /* plain digit rooms are already “building+room”: 8206 = 8号楼206, 11203 = 11号楼203 */
   if ((m = r.match(/^(\d)(\d{3})$/)))
-    return { short: `${m[1]}F ${m[2]}`, building: LANG === "zh" ? `${m[1]}楼 ${m[2]}教室` : `Room ${m[2]}, level ${m[1]}` };
+    return { short: r, building: LANG === "zh" ? `${m[1]}号楼 ${m[2]}教室` : `Building ${m[1]}, room ${m[2]}` };
   if ((m = r.match(/^(\d{2})(\d{3})$/)))
-    return { short: `${m[1]}F ${m[2]}`, building: LANG === "zh" ? `${m[1]}楼 ${m[2]}教室` : `Room ${m[2]}, level ${m[1]}` };
+    return { short: r, building: LANG === "zh" ? `${m[1]}号楼 ${m[2]}教室` : `Building ${m[1]}, room ${m[2]}` };
   return { short: r, building: null };
 }
 function roomShort(room) {
@@ -347,10 +401,10 @@ function renderHeaderExtras() {
   const bar = document.getElementById("noticeBar");
   if (notes.length) {
     bar.hidden = false;
-    bar.innerHTML = `<div class="container">📌 ${notes.map((n) => esc(LANG === "zh" ? n.label : n.labelEn)).join("　·　")}</div>`;
+    bar.innerHTML = `<div class="container">📌 ${notes.map((n) => esc(LANG === "zh" ? n.label : n.labelEn)).join(P("　·　", " · "))}</div>`;
   }
   document.getElementById("fineprint").textContent =
-    `${t("footerLegend")}　|　${t("footerSource")}　|　${LANG === "zh" ? "生成时间" : "Generated"} ${DATA.generatedAt}`;
+    `${t("footerLegend")}${P("　|　", "  |  ")}${t("footerSource")}${P("　|　", "  |  ")}${LANG === "zh" ? "生成时间" : "Generated"} ${DATA.generatedAt}`;
   document.getElementById("legendNotes").innerHTML = weekLegendHTML() + `<div class="legend" style="margin-top:6px">${roomLegendHTML()}</div>`;
 }
 
@@ -364,9 +418,9 @@ function weekLegendHTML() {
     <span class="lg">🕯️ ${esc(t("legendDim"))}</span></div>`;
 }
 function roomLegendHTML() {
-  const samples = ["国教院208", "标712", "8206", "11203", "体育馆"];
-  const rows = samples.map((r) => `${r} → <b>${roomShort(r)}</b>`).join("　·　");
-  return `<span class="lg">🏠 ${rows}</span>`;
+  const samples = ["国教院208", "标712", "10号楼105", "体育馆"];
+  const rows = samples.map((r) => `${r} → <b>${roomShort(r)}</b>`).join(P("　·　", " · "));
+  return `<span class="lg">🏠 ${rows}${P("　·　", " · ")}${esc(t("roomRule"))}</span>`;
 }
 
 /* ------------------------------------------------ week grid */
@@ -508,47 +562,270 @@ function renderWeek() {
     weekLegendHTML() + `<span class="lg" style="margin-left:auto">${LANG === "zh" ? "点击课程卡片查看详情" : "Click a card for details"}</span>`;
 }
 
-/* ------------------------------------------------ my timetable (jwiec 已选课程) */
-function myEntries() {
+/* ------------------------------------------------ my timetable (private upload, School-ID gate)
+   Personal data never touches a server: the uploaded jwiec selected-courses JSON is kept
+   in localStorage next to a SHA-256 hash of the student's School ID, and is rendered only
+   after the ID is re-entered on each page load (cancel / wrong ID → empty view, no leak). */
+const MYTT_KEY = "shutcm.mytt.v1";
+const MYTT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const MYTT_DAY_ZH = { mon: "一", tue: "二", wed: "三", thu: "四", fri: "五", sat: "六", sun: "日" };
+const MYTT_DAY_EN = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" };
+const MYTT_DAY_LABEL = (d) => (LANG === "zh" ? "周" + MYTT_DAY_ZH[d] : MYTT_DAY_EN[d]);
+
+const mytt = {
+  unlocked: false,     // in-memory only — every page load must re-enter the School ID
+  asked: false,        // unlock prompt already fired during this page session
+  note: null,          // transient message shown inside the locked gate
+  week: (() => { const wi = weekInfo(); return wi.week >= 1 && wi.week <= 30 ? wi.week : 1; })(),
+  mode: "grid",
+};
+
+function myttStored() {
+  try { return JSON.parse(localStorage.getItem(MYTT_KEY) || "null"); } catch (e) { return null; }
+}
+function myttCryptoOK() { return !!(window.crypto && window.crypto.subtle); }
+async function sha256Hex(s) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+/* minimal validation: a JSON array whose items each carry name + segs */
+function myttValid(arr) {
+  return Array.isArray(arr)
+    && arr.every((c) => c && typeof c.name === "string" && c.name.trim() !== "" && Array.isArray(c.segs));
+}
+function myttKind(cat) {
+  const c = cat || "";
+  if (c.includes("必修")) return "必修";
+  if (c.includes("选修")) return "选修";
+  return "实践";
+}
+function myttCredits(list) {
+  return list.reduce((s, c) => s + (parseFloat(c.credit) || 0), 0);
+}
+/* uploaded courses -> grid entries, filtered to one week (range + odd/even parity) */
+function myttEntries(courses, week) {
+  const parity = week % 2 === 1 ? "单" : "双";
   const out = [];
-  for (const c of (DATA.myCourses || [])) {
-    for (const s of (c.segments || [])) {
+  for (const c of courses || []) {
+    for (const s of c.segs || []) {
+      if (!s || !MYTT_DAYS.includes(s.day) || !Array.isArray(s.periods) || !s.periods.length) continue;
+      const wf = s.weekFrom == null ? 1 : s.weekFrom;
+      const wt = s.weekTo == null ? 30 : s.weekTo;
+      if (week < wf || week > wt) continue;
+      if (s.parity && s.parity !== parity) continue;
       out.push({
-        course: c.course, kind: c.kind, code: c.code, credits: c.credits,
-        teachers: c.teachers, day: s.day, periods: s.periods,
-        weekFrom: s.weekFrom, weekTo: s.weekTo, parity: s.parity,
-        rooms: s.room ? [s.room] : [],
-        segments: [{ weekFrom: s.weekFrom, weekTo: s.weekTo, room: s.room }],
+        course: c.name, kind: myttKind(c.cat), code: c.code || null,
+        credits: c.credit != null && c.credit !== "" ? parseFloat(c.credit) : null,
+        teachers: c.teacher ? [c.teacher] : [],
+        day: s.day, periods: s.periods.slice(),
+        weekFrom: wf, weekTo: wt, parity: s.parity || null,
+        rooms: c.room ? [c.room] : [],
+        segments: [{ weekFrom: wf, weekTo: wt, room: c.room || "" }],
         jianxi: false, pickOne: false, time: null, subtitle: null,
-        remark: c.remark, examTime: c.examTime, selectCount: c.selectCount,
       });
     }
   }
   return out;
 }
-function renderMine() {
-  const grid = document.getElementById("mineGrid");
+
+/* mon–sun weekly grid; mirrors paintWeekGrid but with 7 day columns and week filtering */
+function myttPaintGrid(grid, entries, week) {
+  grid.innerHTML = "";
   const wi = weekInfo();
-  const meta = DATA.myMeta || {};
-  const courses = DATA.myCourses || [];
-  const src = meta.source || "jwiec";
-  const srcLabel = meta.savedAt ? `${src} · ${meta.savedAt}` : src;
-  document.getElementById("mineToolbarNote").textContent =
-    LANG === "zh"
-      ? `我的课表 · ${meta.intake || ""}级 ${meta.program || ""} · 共${courses.length}门 / ${meta.totalCredits || 0}学分 · 来源：${srcLabel}`
-      : `My Timetable · ${meta.intake || ""}级 ${meta.program || ""} · ${courses.length} courses / ${meta.totalCredits || 0} credits · source: ${srcLabel}`;
-  const twm = document.getElementById("thisWeekOnlyMine");
-  if (twm) twm.checked = state.thisWeekOnly;
-  paintDayPicker(grid, wi, renderMine);
-  const ents = myEntries();
-  if (!ents.length) {
-    grid.innerHTML = "";
-    document.getElementById("mineLegend").innerHTML = `<span class="lg">${esc(t("myEmpty"))}</span>`;
+  const showDates = week === wi.week && wi.phase === "teaching";
+  const todayIdx = (new Date().getDay() + 6) % 7; // 0=Mon
+
+  grid.appendChild(el("div", "wg-cell wg-head corner", LANG === "zh" ? "节次" : "Period"));
+  MYTT_DAYS.forEach((d, i) => {
+    const hd = el("div", "wg-head wg-cell" + (showDates && todayIdx === i ? " today" : ""));
+    hd.innerHTML = MYTT_DAY_LABEL(d) + (showDates ? `<small>${fmtDay(new Date(wi.monday.getTime() + i * 86400000))}</small>` : "");
+    grid.appendChild(hd);
+  });
+
+  const blocks = CAL.blocks;
+  let row = 2;
+  for (const blk of blocks) {
+    const bh = el("div", "wg-block", LANG === "zh" ? blk.label : blk.labelEn);
+    bh.style.gridRow = String(row); bh.style.gridColumn = "1 / -1";
+    grid.appendChild(bh);
+    row += 1;
+    for (const p of blk.periods) {
+      const pc = el("div", "wg-cell wg-period");
+      pc.style.gridRow = String(row); pc.style.gridColumn = "1";
+      pc.innerHTML = `<b>${p}</b><small>${(PERIOD_TIMES[String(p)] || "").replace("-", "<br>–")}</small>`;
+      grid.appendChild(pc);
+      row += 1;
+    }
+  }
+
+  MYTT_DAYS.forEach((d, di) => {
+    row = 2;
+    for (const blk of blocks) {
+      row += 1;
+      for (const p of blk.periods) {
+        const cell = el("div", "wg-cell");
+        cell.style.gridRow = String(row); cell.style.gridColumn = String(di + 2);
+        if (blk.id === "morning") cell.style.borderTop = "none";
+        grid.appendChild(cell);
+        row += 1;
+      }
+    }
+    const dayEntries = entries.filter((e) => e.day === d);
+    /* lanes for overlapping entries */
+    const sorted = [...dayEntries].sort((a, b) => Math.min(...a.periods) - Math.min(...b.periods) || (Math.max(...b.periods) - Math.min(...b.periods)) - (Math.max(...a.periods) - Math.min(...a.periods)));
+    const lanes = [];
+    for (const e of sorted) {
+      const s = Math.min(...e.periods), en = Math.max(...e.periods);
+      let lane = 0;
+      while ((lanes[lane] || []).some((iv) => !(en < iv[0] || s > iv[1]))) lane += 1;
+      (lanes[lane] = lanes[lane] || []).push([s, en]);
+      e._lane = lane;
+    }
+    const laneCount = Math.max(1, lanes.length);
+    for (const e of dayEntries) {
+      const s = Math.min(...e.periods), en = Math.max(...e.periods);
+      const gridRowStart = s <= 5 ? 2 + s : s <= 9 ? 3 + s : 4 + s;
+      const holder = el("div");
+      holder.style.cssText = `position:relative;grid-row:${gridRowStart} / span ${en - s + 1};grid-column:${di + 2};`;
+      const card = el("button", `course-card ${cardClass(e)}`);
+      card.style.left = `calc(${(e._lane * 100) / laneCount}% + 2px)`;
+      card.style.width = `calc(${100 / laneCount}% - 4px)`;
+      const chips = [`<span class="cc-chip">${esc(weeksLabel(e))}</span>`];
+      const room = e.rooms && e.rooms[0] ? roomShort(e.rooms[0]) : "";
+      if (room) chips.push(`<span class="cc-chip">📍${esc(room)}</span>`);
+      card.innerHTML = `<span class="cc-name">${esc(e.course)}</span>`
+        + `<span class="cc-meta">${esc(entryClock(e))}</span>`
+        + (e.teachers.length ? `<span class="cc-meta cc-teachers">👤${esc(e.teachers.join(P("、", ", ")))}</span>` : "")
+        + `<span class="cc-chips">${chips.join("")}</span>`;
+      card.onclick = () => openEntryModal(e);
+      holder.appendChild(card);
+      grid.appendChild(holder);
+    }
+  });
+}
+
+/* list fallback: raw uploaded fields, unfiltered */
+function myttRenderList(tbl, courses) {
+  const thead = `<thead><tr>
+    <th>${t("thName")}</th><th>${t("thCode")}</th><th>${t("thCredits")}</th>
+    <th>${t("thTeacher")}</th><th>${t("thTime")}</th><th>${t("thRoom")}</th><th>${t("thExam")}</th>
+  </tr></thead>`;
+  const rows = courses.map((c) => `<tr>
+    <td class="ct-name">${esc(c.name)}</td>
+    <td class="ct-code">${esc(c.code || "")}</td>
+    <td>${c.credit != null && c.credit !== "" ? fmtCredits(parseFloat(c.credit)) : "—"}</td>
+    <td>${esc(c.teacher || "")}</td>
+    <td>${esc(c.timeRaw || "")}</td>
+    <td>${esc(c.room || "")}</td>
+    <td>${esc(c.examTime || "")}</td>
+  </tr>`);
+  tbl.innerHTML = thead + `<tbody>${rows.join("")}</tbody>`;
+}
+
+async function myttOnFile(input) {
+  const file = input.files && input.files[0];
+  input.value = "";
+  if (!file) return;
+  if (!myttCryptoOK()) { alert(t("myttNoCrypto")); return; }
+  let arr;
+  try { arr = JSON.parse(await file.text()); } catch (e) { alert(t("myttParseError")); return; }
+  if (!myttValid(arr)) { alert(t("myttInvalid")); return; }
+  let hash = (myttStored() || {}).hash;
+  if (!hash) {
+    const id = window.prompt(t("myttPromptSet"));
+    if (id == null || !id.trim()) return;   // cancelled: store nothing, stay empty
+    hash = await sha256Hex(id.trim());
+  }
+  try {
+    localStorage.setItem(MYTT_KEY, JSON.stringify({ hash, courses: arr }));
+  } catch (e) { alert(t("myttSaveError")); return; }
+  mytt.unlocked = true; mytt.asked = true; mytt.note = null;
+  renderMine();
+}
+
+async function myttPromptUnlock() {
+  const store = myttStored();
+  if (!store) { renderMine(); return; }
+  if (!myttCryptoOK()) { mytt.note = t("myttNoCrypto"); renderMine(); return; }
+  const id = window.prompt(t("myttPromptUnlock"));
+  if (id == null || !id.trim()) { mytt.note = null; renderMine(); return; }   // cancelled → silent empty view
+  const hash = await sha256Hex(id.trim());
+  if (hash === store.hash) { mytt.unlocked = true; mytt.note = null; }
+  else { mytt.unlocked = false; mytt.note = t("myttWrongId"); }
+  renderMine();
+}
+
+function myttClear() {
+  if (!window.confirm(t("myttClearConfirm"))) return;
+  localStorage.removeItem(MYTT_KEY);
+  mytt.unlocked = false; mytt.asked = false; mytt.note = null;
+  renderMine();
+}
+
+function renderMine() {
+  const store = myttStored();
+  const gate = document.getElementById("mineGate");
+  const showBody = !!store && mytt.unlocked;
+  document.getElementById("mineToolbar").hidden = !showBody;
+  document.getElementById("mineGridWrap").hidden = !(showBody && mytt.mode === "grid");
+  document.getElementById("mineListWrap").hidden = !(showBody && mytt.mode === "list");
+  document.getElementById("mineModeGrid").classList.toggle("active", mytt.mode === "grid");
+  document.getElementById("mineModeList").classList.toggle("active", mytt.mode === "list");
+  const legend = document.getElementById("mineLegend");
+
+  if (!showBody) {
+    legend.innerHTML = "";
+    gate.hidden = false;
+    gate.innerHTML = "";
+    const card = el("div", "placeholder-card");
+    if (!store) {
+      card.innerHTML = `<div style="font-size:30px">📤</div><b>${esc(t("myttNoData"))}</b>
+        <p class="mytt-hint">${esc(t("myttUploadHint"))}</p>`;
+      const label = el("label", "btn primary");
+      label.appendChild(el("span", null, esc(t("myttUpload"))));
+      const input = document.createElement("input");
+      input.type = "file"; input.accept = ".json,application/json"; input.hidden = true;
+      input.onchange = () => myttOnFile(input);
+      label.appendChild(input);
+      card.appendChild(label);
+    } else {
+      card.innerHTML = `<div style="font-size:30px">🔒</div><b>${esc(t("myttLocked"))}</b>`
+        + (mytt.note ? `<div class="mytt-note">${esc(mytt.note)}</div>` : "");
+      const btn = el("button", "btn primary", esc(t("myttUnlock")));
+      btn.onclick = () => myttPromptUnlock();
+      card.appendChild(btn);
+    }
+    gate.appendChild(card);
+    /* fire the auto-prompt only after the gate is in the DOM: prompt() blocks and
+       myttPromptUnlock re-enters renderMine, which must not duplicate the card */
+    if (store && !mytt.asked) { mytt.asked = true; myttPromptUnlock(); }
     return;
   }
-  paintWeekGrid(grid, ents, () => true, wi);
-  document.getElementById("mineLegend").innerHTML =
-    weekLegendHTML() + `<span class="lg" style="margin-left:auto">${LANG === "zh" ? "点击课程卡片查看详情" : "Click a card for details"}</span>`;
+
+  gate.hidden = true;
+  const courses = store.courses || [];
+  const sel = document.getElementById("mineWeekSelect");
+  sel.innerHTML = "";
+  for (let w = 1; w <= 30; w++) {
+    const o = document.createElement("option");
+    o.value = String(w); o.textContent = t("myttWeekOpt", w);
+    if (w === mytt.week) o.selected = true;
+    sel.appendChild(o);
+  }
+  document.getElementById("mineToolbarNote").textContent =
+    t("myttNote", courses.length, myttCredits(courses), mytt.week);
+  if (mytt.mode === "grid") {
+    myttPaintGrid(document.getElementById("mineGrid"), myttEntries(courses, mytt.week), mytt.week);
+    legend.innerHTML =
+      `<span class="lg"><span class="swatch k-mandatory"></span>${esc(t("legendMandatory"))}</span>`
+      + `<span class="lg"><span class="swatch k-elective"></span>${esc(t("legendElective"))}</span>`
+      + `<span class="lg"><span class="swatch k-practice"></span>${esc(t("legendPractice"))}</span>`
+      + `<span class="lg">🗓️ ${esc(t("myttGridHint"))}</span>`
+      + `<span class="lg" style="margin-left:auto">${LANG === "zh" ? "点击课程卡片查看详情" : "Click a card for details"}</span>`;
+  } else {
+    myttRenderList(document.getElementById("mineListTable"), courses);
+    legend.innerHTML = `<span class="lg">${esc(t("myttListHint"))}</span>`;
+  }
 }
 
 /* ------------------------------------------------ plan view */
@@ -594,10 +871,10 @@ function renderPlan() {
     check.appendChild(input);
     const body = el("div", "pi-body");
     body.innerHTML = `<div class="pi-name">${esc(e.course)}${e.jianxi ? esc(t("jianxiName")) : ""}${e.subtitle ? ` <small style="font-weight:500;color:var(--ink-soft)">· ${esc(e.subtitle)}</small>` : ""}</div>`
-      + `<div class="pi-meta">${esc(DAY_LABEL(e.day))} ${Math.min(...e.periods)}–${Math.max(...e.periods)}节 ${esc(entryClock(e))} · ${esc(weeksLabel(e))}`
+      + `<div class="pi-meta">${esc(DAY_LABEL(e.day))} ${esc(t("periodRange", Math.min(...e.periods), Math.max(...e.periods)))} ${esc(entryClock(e))} · ${esc(weeksLabel(e))}`
       + (e.rooms && e.rooms[0] ? ` · 📍${esc(e.rooms.map(roomShort).join("/"))}` : "")
-      + (e.teachers && e.teachers.length ? ` · ${esc(e.teachers.join("、"))}` : "") + `</div>`;
-    const cr = el("div", "pi-credits", e.credits != null ? `${fmtCredits(e.credits)} ${t("creditsUnit")}` : "—");
+      + (e.teachers && e.teachers.length ? ` · ${esc(e.teachers.join(P("、", ", ")))}` : "") + `</div>`;
+    const cr = el("div", "pi-credits", e.credits != null ? `${fmtCredits(e.credits)} ${creditsUnitOf(e.credits)}` : "—");
     row.append(check, body, cr);
     return row;
   };
@@ -625,7 +902,7 @@ function renderPlan() {
   }
 
   if (electives.length) {
-    const box = mkGroup(t("planTitleElective"), planTarget(g) != null ? `${t("planHintElective")} ${fmtCredits(planTarget(g))} ${t("creditsUnit")}` : "");
+    const box = mkGroup(t("planTitleElective"), planTarget(g) != null ? `${t("planHintElective")} ${fmtCredits(planTarget(g))} ${creditsUnitOf(planTarget(g))}` : "");
     electives.forEach((e) => box.appendChild(mkItem(e, "toggle")));
     main.appendChild(box);
   }
@@ -646,7 +923,7 @@ function renderPlan() {
     const box = mkGroup(t("planNonGrid"), "");
     const note = el("div", "plan-empty-note");
     note.innerHTML = legendOnly.map(([name, v]) =>
-      `<b>${esc(name)}</b>（${esc(t("creditsOf", v.hours != null ? v.hours / 14 : null))}${v.teachers && v.teachers.length ? " · " + esc(v.teachers.join("、")) : ""}）`).join("　·　");
+      `<b>${esc(name)}</b>${P("（", " (")}${esc(t("creditsOf", v.hours != null ? v.hours / 14 : null))}${v.teachers && v.teachers.length ? " · " + esc(v.teachers.join(P("、", ", "))) : ""}${P("）", ")")}`).join(P("　·　", " · "));
     box.appendChild(note);
     main.appendChild(box);
   }
@@ -656,10 +933,10 @@ function renderPlan() {
   const { credits, pending } = electiveCredits(g);
   const card = el("div", "side-card");
   card.innerHTML = `<h3>${esc(t("creditNow"))}</h3>
-    <div class="credit-big">${fmtCredits(credits)} <small>${t("creditsUnit")}</small></div>`
+    <div class="credit-big">${fmtCredits(credits)} <small>${creditsUnitOf(credits)}</small></div>`
     + (target != null
       ? `<div class="meter"><div style="width:${Math.min(100, (credits / target) * 100)}%"></div></div>
-         <div class="side-note">${esc(t("creditTarget"))}: ${fmtCredits(target)} ${t("creditsUnit")}${pending ? ` · ⚠️ ${esc(t("pickSports"))}` : ""}</div>`
+         <div class="side-note">${esc(t("creditTarget"))}: ${fmtCredits(target)} ${creditsUnitOf(target)}${pending ? ` · ⚠️ ${esc(t("pickSports"))}` : ""}</div>`
       : `<div class="side-note" style="margin-top:8px">${esc(t("creditNoTarget"))}${pending ? ` · ⚠️ ${esc(t("pickSports"))}` : ""}</div>`);
   const actions = el("div", "side-actions");
   const go = el("button", "btn primary", t("goWeek"));
@@ -748,7 +1025,7 @@ function renderCourses() {
   const rows = list.map((s) => {
     const rd = decodeRoom(s.room);
     const time = (s.parts || []).map((p) =>
-      `${DAY_LABEL(p.day)} ${p.periods && p.periods.length ? p.periods.join(".") + "节" : ""}${p.weekFrom ? ` ${LANG === "zh" ? p.weekFrom === p.weekTo ? "第" + p.weekFrom + "周" : p.weekFrom + "-" + p.weekTo + "周" : "wk" + p.weekFrom + "-" + p.weekTo}` : ""}${p.parity ? (LANG === "zh" ? "(" + p.parity + "周)" : p.parity === "单" ? "(odd)" : "(even)") : ""}`).join("<br>") || esc(s.scheduleRaw);
+      `${DAY_LABEL(p.day)} ${p.periods && p.periods.length ? t("periodList", p.periods.join(".")) : ""}${p.weekFrom ? ` ${LANG === "zh" ? p.weekFrom === p.weekTo ? "第" + p.weekFrom + "周" : p.weekFrom + "-" + p.weekTo + "周" : "wk" + p.weekFrom + "-" + p.weekTo}` : ""}${p.parity ? (LANG === "zh" ? "(" + p.parity + "周)" : p.parity === "单" ? "(odd)" : "(even)") : ""}`).join("<br>") || esc(s.scheduleRaw);
     return `<tr>
       <td class="ct-code">${esc(s.code)}<br><small>#${s.id}</small></td>
       <td class="ct-name">${esc(s.name)}</td>
@@ -777,7 +1054,7 @@ function renderRoadmap() {
     <div class="degree-cards">
       <div class="degree-card"><div class="dc-num">${d.totalCredits}</div><div class="dc-label">${LANG === "zh" ? "毕业总学分" : "Total credits for graduation"}</div></div>
       <div class="degree-card"><div class="dc-num">${d.mandatory}</div><div class="dc-label">${t("mandatory")}</div></div>
-      <div class="degree-card"><div class="dc-num">${d.elective}</div><div class="dc-label">${t("elective")}（${LANG === "zh" ? `五年共开设 ${d.electiveOffered}` : `${d.electiveOffered} offered over 5 years`}）</div></div>
+      <div class="degree-card"><div class="dc-num">${d.elective}</div><div class="dc-label">${t("elective")}${P("（", " (")}${LANG === "zh" ? `五年共开设 ${d.electiveOffered}` : `${d.electiveOffered} offered over 5 years`}${P("）", ")")}</div></div>
       <div class="degree-card"><div class="dc-num">${d.practice}</div><div class="dc-label">${t("practice")}</div></div>
       <div class="degree-card"><div class="dc-num">${d.durationYears}${LANG === "zh" ? "年" : "yrs"}</div><div class="dc-label">${d.degreeEn}</div></div>
     </div>`;
@@ -790,7 +1067,7 @@ function renderRoadmap() {
       if (s.electiveCredits) parts.push(`${t("elective")} ${s.electiveCredits}`);
       if (s.practiceCredits) parts.push(`${t("practice")} ${s.practiceCredits}`);
       return parts.join(" + ");
-    }).join("；");
+    }).join(P("；", "; "));
     const sems = y.semesters.map((s) => {
       const now = isCur && s.term === curTerm();
       const rows = s.courses.map((c) => `<tr>
@@ -823,20 +1100,20 @@ function renderRoadmap() {
 /* ------------------------------------------------ modal */
 function openEntryModal(e) {
   const body = document.getElementById("modalBody");
-  const times = `${DAY_LABEL(e.day)} ${Math.min(...e.periods)}–${Math.max(...e.periods)}节（${entryClock(e)}）`;
+  const times = `${DAY_LABEL(e.day)} ${t("periodRange", Math.min(...e.periods), Math.max(...e.periods))}${P("（", " (")}${entryClock(e)}${P("）", ")")}`;
   const rooms = (e.segments || []).map((s) =>
-    `${t("weekRangeLabel", s.weekFrom, s.weekTo)}：📍${s.room ? roomShort(s.room) : "—"}`).join("<br>");
+    `${t("weekRangeLabel", s.weekFrom, s.weekTo)}${P("：", ": ")}📍${s.room ? roomShort(s.room) : "—"}`).join("<br>");
   body.innerHTML = `
     <h3>${esc(e.course)}${e.jianxi ? esc(t("jianxiName")) : ""}</h3>
     ${e.subtitle ? `<div class="m-sub">${esc(e.subtitle)}</div>` : ""}
     <dl>
       <dt>${t("mKind")}</dt><dd><span class="kind-tag ${e.kind === "必修" ? "mandatory" : e.kind === "选修" ? "elective" : "practice"}">${esc(e.kind === "必修" ? t("mandatory") : e.kind === "选修" ? t("elective") : t("practice"))}${e.pickOne ? " · " + t("planTitlePickOne") : ""}</span></dd>
       ${e.code ? `<dt>${t("mCode")}</dt><dd>${esc(e.code)}</dd>` : ""}
-      <dt>${t("mCredits")}</dt><dd>${e.credits != null ? `${fmtCredits(e.credits)} ${t("creditsUnit")}` : "—"}${e.hours ? ` <small>(${e.hours} ${t("mHours")})</small>` : ""}</dd>
-      <dt>${t("mWhen")}</dt><dd>${esc(times)}${e.time ? ` <small>实际时段 ${esc(e.time)}</small>` : ""}</dd>
+      <dt>${t("mCredits")}</dt><dd>${e.credits != null ? `${fmtCredits(e.credits)} ${creditsUnitOf(e.credits)}` : "—"}${e.hours ? ` <small>(${e.hours} ${t("mHours")})</small>` : ""}</dd>
+      <dt>${t("mWhen")}</dt><dd>${esc(times)}${e.time ? ` <small>${esc(t("actualSlot"))} ${esc(e.time)}</small>` : ""}</dd>
       <dt>${t("mWeeks")}</dt><dd>${esc(weeksLabel(e))}</dd>
       <dt>${t("mRoom")}</dt><dd>${rooms}${e.rooms && e.rooms[0] && decodeRoom(e.rooms[0]) && decodeRoom(e.rooms[0]).building ? `<br><small style="color:var(--ink-soft)">${esc(decodeRoom(e.rooms[0]).building)}</small>` : ""}</dd>
-      ${e.teachers && e.teachers.length ? `<dt>${t("mTeacher")}</dt><dd>${esc(e.teachers.join("、"))}</dd>` : ""}
+      ${e.teachers && e.teachers.length ? `<dt>${t("mTeacher")}</dt><dd>${esc(e.teachers.join(P("、", ", ")))}</dd>` : ""}
       ${e.sectionId ? `<dt>${t("mSection")}</dt><dd>#${e.sectionId}</dd>` : ""}
     </dl>`;
   document.getElementById("modalBackdrop").hidden = false;
@@ -900,8 +1177,11 @@ function boot() {
     applyI18nStatic(); renderHeaderExtras(); renderAll();
   };
   document.getElementById("thisWeekOnly").onchange = (ev) => { state.thisWeekOnly = ev.target.checked; renderWeek(); };
-  const twm = document.getElementById("thisWeekOnlyMine");
-  if (twm) twm.onchange = (ev) => { state.thisWeekOnly = ev.target.checked; renderMine(); };
+  document.getElementById("mineWeekSelect").onchange = (ev) => { mytt.week = parseInt(ev.target.value, 10) || 1; renderMine(); };
+  document.getElementById("mineModeGrid").onclick = () => { mytt.mode = "grid"; renderMine(); };
+  document.getElementById("mineModeList").onclick = () => { mytt.mode = "list"; renderMine(); };
+  document.getElementById("mineFile").onchange = (ev) => myttOnFile(ev.target);
+  document.getElementById("mineClearBtn").onclick = myttClear;
   const pm = document.getElementById("printBtnMine");
   if (pm) pm.onclick = () => window.print();
   document.getElementById("printBtn").onclick = () => window.print();

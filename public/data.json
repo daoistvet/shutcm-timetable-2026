@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-30 09:46",
+ "generatedAt": "2026-12-30 22:10",
  "semester": {
   "active": "S2",
   "label": "2026-2027学年 第二学期",
@@ -991,7 +991,7 @@
    "room": "国教院208",
    "remark": "",
    "examTime": "任课老师，自行安排",
-   "selectCount": "13",
+   "selectCount": 14,
    "segments": [
     {
      "day": "mon",
@@ -1044,7 +1044,7 @@
    "room": "国教院208",
    "remark": "",
    "examTime": "任课老师，自行安排",
-   "selectCount": "18",
+   "selectCount": 19,
    "segments": [
     {
      "day": "tue",
@@ -1086,7 +1086,7 @@
    ]
   },
   {
-   "num": "47",
+   "num": "48",
    "course": "西医外科学",
    "code": "09.051.9.1",
    "kind": "必修",
@@ -1098,7 +1098,7 @@
    "room": "国教院208",
    "remark": "",
    "examTime": "任课老师，自行安排",
-   "selectCount": "22",
+   "selectCount": 17,
    "segments": [
     {
      "day": "thu",
@@ -1133,9 +1133,9 @@
       7,
       8
      ],
-     "weekFrom": 21,
-     "weekTo": 23,
-     "parity": "单",
+     "weekFrom": 20,
+     "weekTo": 22,
+     "parity": "双",
      "room": "国教院208"
     }
    ]
@@ -1153,7 +1153,7 @@
    "room": "待定",
    "remark": "周二国教院208，周三周五国教院212",
    "examTime": "任课老师，自行安排",
-   "selectCount": "27",
+   "selectCount": 27,
    "segments": [
     {
      "day": "tue",
@@ -1206,7 +1206,7 @@
    "room": "国教院208",
    "remark": "",
    "examTime": "任课老师，自行安排",
-   "selectCount": "41",
+   "selectCount": 41,
    "segments": [
     {
      "day": "thu",
@@ -1247,7 +1247,7 @@
    "room": "10306",
    "remark": "",
    "examTime": "任课老师，自行安排",
-   "selectCount": "59",
+   "selectCount": 59,
    "segments": [
     {
      "day": "thu",
@@ -1302,7 +1302,7 @@
    "room": "国教院210",
    "remark": "",
    "examTime": "任课老师，自行安排",
-   "selectCount": "7",
+   "selectCount": 8,
    "segments": [
     {
      "day": "fri",
@@ -13964,7 +13964,7 @@
    "remark": "",
    "capacity": 60,
    "track": "chinese",
-   "enrolled": 3,
+   "enrolled": 2,
    "jwiec": true
   },
   {
@@ -14049,7 +14049,7 @@
    "remark": "",
    "capacity": 60,
    "track": "chinese",
-   "enrolled": 22,
+   "enrolled": 20,
    "jwiec": true
   },
   {
@@ -14286,7 +14286,7 @@
    "remark": "16-22周8306,23-29周待定",
    "capacity": 45,
    "track": "chinese",
-   "enrolled": 44,
+   "enrolled": 45,
    "jwiec": true
   },
   {
@@ -14315,7 +14315,7 @@
    "remark": "",
    "capacity": 45,
    "track": "chinese",
-   "enrolled": 44,
+   "enrolled": 45,
    "jwiec": true
   },
   {
@@ -14344,7 +14344,7 @@
    "remark": "",
    "capacity": 45,
    "track": "chinese",
-   "enrolled": 33,
+   "enrolled": 34,
    "jwiec": true
   },
   {
@@ -14409,9 +14409,9 @@
    "room": "标713",
    "roomNote": "",
    "remark": "",
-   "capacity": 30,
+   "capacity": 38,
    "track": "chinese",
-   "enrolled": 30,
+   "enrolled": 38,
    "jwiec": true
   },
   {
@@ -14470,9 +14470,9 @@
    "room": "11106",
    "roomNote": "",
    "remark": "",
-   "capacity": 30,
+   "capacity": 56,
    "track": "chinese",
-   "enrolled": 30,
+   "enrolled": 56,
    "jwiec": true
   },
   {
@@ -14498,9 +14498,9 @@
    "room": "8303",
    "roomNote": "",
    "remark": "",
-   "capacity": 40,
+   "capacity": 41,
    "track": "chinese",
-   "enrolled": 40,
+   "enrolled": 41,
    "jwiec": true
   },
   {
@@ -14557,7 +14557,7 @@
    "remark": "",
    "capacity": 80,
    "track": "chinese",
-   "enrolled": 35,
+   "enrolled": 34,
    "jwiec": true
   },
   {
@@ -14611,7 +14611,7 @@
    "remark": "",
    "capacity": 30,
    "track": "chinese",
-   "enrolled": 4,
+   "enrolled": 3,
    "jwiec": true
   },
   {
@@ -14668,7 +14668,7 @@
    "remark": "",
    "capacity": 30,
    "track": "chinese",
-   "enrolled": 28,
+   "enrolled": 29,
    "jwiec": true
   },
   {
@@ -15151,7 +15151,7 @@
    "remark": "",
    "capacity": 30,
    "track": "chinese",
-   "enrolled": 18,
+   "enrolled": 19,
    "jwiec": true
   },
   {
@@ -15202,7 +15202,7 @@
    "remark": "",
    "capacity": 30,
    "track": "chinese",
-   "enrolled": 18,
+   "enrolled": 19,
    "jwiec": true
   },
   {
@@ -15250,9 +15250,9 @@
    "room": "国教院210",
    "roomNote": "",
    "remark": "",
-   "capacity": 60,
+   "capacity": 67,
    "track": "chinese",
-   "enrolled": 60,
+   "enrolled": 67,
    "jwiec": true
   },
   {
@@ -15304,7 +15304,7 @@
    "remark": "",
    "capacity": 30,
    "track": "chinese",
-   "enrolled": 22,
+   "enrolled": 21,
    "jwiec": true
   },
   {
@@ -15356,7 +15356,7 @@
    "remark": "",
    "capacity": 30,
    "track": "chinese",
-   "enrolled": 22,
+   "enrolled": 21,
    "jwiec": true
   },
   {
@@ -15445,9 +15445,9 @@
    "room": "国教院306",
    "roomNote": "",
    "remark": "",
-   "capacity": 35,
+   "capacity": 44,
    "track": "chinese",
-   "enrolled": 35,
+   "enrolled": 44,
    "jwiec": true
   },
   {
@@ -15497,7 +15497,7 @@
    "remark": "周二国教院208，周三周五国教院212",
    "capacity": 35,
    "track": "chinese",
-   "enrolled": 28,
+   "enrolled": 27,
    "jwiec": true
   },
   {
@@ -15679,7 +15679,7 @@
    "remark": "",
    "capacity": 58,
    "track": "chinese",
-   "enrolled": 42,
+   "enrolled": 43,
    "jwiec": true
   },
   {
@@ -15706,9 +15706,9 @@
    "room": "JP101",
    "roomNote": "",
    "remark": "",
-   "capacity": 30,
+   "capacity": 39,
    "track": "chinese",
-   "enrolled": 30,
+   "enrolled": 39,
    "jwiec": true
   },
   {
@@ -15734,9 +15734,9 @@
    "room": "11106",
    "roomNote": "",
    "remark": "",
-   "capacity": 30,
+   "capacity": 33,
    "track": "chinese",
-   "enrolled": 30,
+   "enrolled": 33,
    "jwiec": true
   },
   {
@@ -15765,7 +15765,7 @@
    "remark": "",
    "capacity": 60,
    "track": "chinese",
-   "enrolled": 25,
+   "enrolled": 19,
    "jwiec": true
   },
   {
@@ -15792,7 +15792,7 @@
    "remark": "",
    "capacity": 40,
    "track": "chinese",
-   "enrolled": 6,
+   "enrolled": 8,
    "jwiec": true
   },
   {
@@ -15819,7 +15819,7 @@
    "remark": "",
    "capacity": 30,
    "track": "chinese",
-   "enrolled": 27,
+   "enrolled": 29,
    "jwiec": true
   },
   {
@@ -15960,7 +15960,7 @@
    "remark": "周二8210，周五8208",
    "capacity": 66,
    "track": "chinese",
-   "enrolled": 46,
+   "enrolled": 48,
    "jwiec": true
   },
   {
@@ -16010,7 +16010,7 @@
    "remark": "",
    "capacity": 66,
    "track": "chinese",
-   "enrolled": 47,
+   "enrolled": 49,
    "jwiec": true
   },
   {
@@ -16068,7 +16068,7 @@
    "remark": "",
    "capacity": 50,
    "track": "chinese",
-   "enrolled": 44,
+   "enrolled": 45,
    "jwiec": true
   },
   {
@@ -16118,7 +16118,7 @@
    "remark": "",
    "capacity": 60,
    "track": "chinese",
-   "enrolled": 17,
+   "enrolled": 25,
    "jwiec": true
   },
   {
@@ -16168,7 +16168,7 @@
    "remark": "",
    "capacity": 40,
    "track": "chinese",
-   "enrolled": 15,
+   "enrolled": 14,
    "jwiec": true
   },
   {
@@ -16196,7 +16196,7 @@
    "remark": "",
    "capacity": 40,
    "track": "chinese",
-   "enrolled": 4,
+   "enrolled": 5,
    "jwiec": true
   },
   {
@@ -16224,7 +16224,7 @@
    "remark": "",
    "capacity": 20,
    "track": "chinese",
-   "enrolled": 5,
+   "enrolled": 3,
    "jwiec": true
   },
   {
@@ -16306,7 +16306,7 @@
    "remark": "限22级中医学专业选课",
    "capacity": 80,
    "track": "chinese",
-   "enrolled": 51,
+   "enrolled": 50,
    "jwiec": true
   },
   {
@@ -17637,7 +17637,7 @@
    "remark": "限汉语言专业选课",
    "capacity": 30,
    "track": "lang",
-   "enrolled": 19,
+   "enrolled": 24,
    "jwiec": true
   },
   {
@@ -17665,7 +17665,7 @@
    "remark": "限汉语言专业选课",
    "capacity": 30,
    "track": "lang",
-   "enrolled": 14,
+   "enrolled": 19,
    "jwiec": true
   },
   {
@@ -18306,7 +18306,7 @@
    "remark": "限汉语言专业选课",
    "capacity": 30,
    "track": "chinese",
-   "enrolled": 14,
+   "enrolled": 19,
    "jwiec": true
   },
   {
@@ -18361,7 +18361,7 @@
    "remark": "",
    "capacity": 10,
    "track": "chinese",
-   "enrolled": 2,
+   "enrolled": 7,
    "jwiec": true
   },
   {
@@ -18389,7 +18389,7 @@
    "remark": "",
    "capacity": 10,
    "track": "chinese",
-   "enrolled": 7,
+   "enrolled": 8,
    "jwiec": true
   }
  ]

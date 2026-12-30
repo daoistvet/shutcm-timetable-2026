@@ -35,12 +35,22 @@
   </section>
 
   <section id="view-mine" class="view" hidden>
-    <div class="toolbar">
+    <div class="toolbar" id="mineToolbar" hidden>
       <div class="toolbar-note" id="mineToolbarNote"></div>
-      <label class="switch"><input type="checkbox" id="thisWeekOnlyMine"><span data-i18n="thisWeekOnly">只看本周上课课程</span></label>
+      <label class="switch"><span data-i18n="myttWeek">教学周</span>
+        <select class="week-select" id="mineWeekSelect"></select>
+      </label>
+      <div class="chip-row">
+        <button class="chip" id="mineModeGrid" data-i18n="myttGridView">周课表</button>
+        <button class="chip" id="mineModeList" data-i18n="myttListView">列表</button>
+      </div>
+      <label class="btn ghost"><span data-i18n="myttReplace">重新上传</span><input type="file" id="mineFile" accept=".json,application/json" hidden></label>
       <button class="btn ghost" id="printBtnMine" data-i18n="print">打印 / Print</button>
+      <button class="btn ghost" id="mineClearBtn" data-i18n="myttClear">清除我的数据</button>
     </div>
-    <div class="grid-wrap"><div class="weekgrid" id="mineGrid"></div></div>
+    <div class="mytt-gate" id="mineGate" hidden></div>
+    <div class="grid-wrap" id="mineGridWrap" hidden><div class="weekgrid seven" id="mineGrid"></div></div>
+    <div class="table-wrap" id="mineListWrap" hidden><table class="course-table" id="mineListTable"></table></div>
     <div class="legend" id="mineLegend"></div>
   </section>
 

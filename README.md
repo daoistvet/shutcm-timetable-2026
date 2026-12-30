@@ -30,10 +30,16 @@ click-for-detail modal. It is the landing view; the data is generated at build t
    (currently the 2024 TCM-intake plan) with the current year/semester
    highlighted and credit requirements (280 = 163.5 必修 + 34.5 选修 + 82 实践).
 
-Room codes are decoded: `国教院208` → IEC 208, `标712` → SRC 712
-(标准化研究中心大楼), 4-digit rooms → x楼 (e.g. `8206` → 8F 206),
-5-digit rooms → xx楼 (e.g. `11203` → 11F 203), plus 体育馆 / 博物馆 /
-全球合作伙伴中心报告厅.
+Room labels: **named venues keep their source names** — `国教院208` → IEC 208,
+`标712` → SRC 712 (标准化研究中心大楼), and 体育馆 / 博物馆 / 解剖楼 / 附属医院… /
+全球合作伙伴中心报告厅 / 待定 are shown as-is. **Standard numeric rooms are written as
+building+room digits**: `10号楼105` → `10105`, `8206` → `8206`, `11203` → `11203`, with the
+full form as the explanatory line (`10号楼 105教室` / `Building 10, room 105`).
+
+Bilingual (中/EN): the header toggle translates the **UI chrome only**. Text taken from the
+university sources — course names, teachers, class labels (`中医 1 班`), venue names, the
+`jwiec 已选课程` page name — keeps its original language in both modes. Every string has a
+zh **and** an en entry; `scripts/validate.py` fails the build if the two dictionaries drift.
 
 ## Sources & precedence
 

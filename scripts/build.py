@@ -1040,6 +1040,37 @@ def jwiec_latest(kind):
     return cands[-1] if cands else None
 
 
+def jwiec_rust_dump(stem):
+    """Definitive record: the Rust shutcm-ingest markdown/JSON dumps under
+    data/jwiec/ (from `shutcm-ingest jwiec` or `dump`). Used when present and
+    at least as new as the HTML snapshot; otherwise fall back to HTML parsing.
+    Returns records in the same shape as parse_jwiec_html."""
+    jp = DATA / "jwiec" / ("available.json" if stem == "available" else "selected.json")
+    if not jp.exists():
+        return None
+    kind = "courses_available" if stem == "available" else "selected_courses"
+    hp = jwiec_latest(kind)
+    if hp and hp.stat().st_mtime > jp.stat().st_mtime:
+        return None
+    out = []
+    for c in json.loads(jp.read_text(encoding="utf-8")):
+        raw_room = c.get("room") or ""
+        room = norm_room(raw_room) if raw_room else ""
+        if not room and raw_room:
+            room = "待定"
+        sub = None
+        if c.get("capacity") is not None and c.get("enrolled") is not None:
+            sub = "%s/%s" % (c["capacity"], c["enrolled"])
+        out.append({"num": c.get("num"), "name": c["name"], "code": c.get("code"),
+                    "cat": c.get("cat"), "credit": c.get("credit"),
+                    "teacher": c.get("teacher"), "time": c.get("timeRaw") or "",
+                    "room": room, "parts": c.get("segs") or [],
+                    "remark": c.get("remark"), "exam": c.get("examTime"),
+                    "selectCount": c.get("selectCount"),
+                    "college": c.get("remark"), "subscribe": sub})
+    return out
+
+
 def parse_jwiec_html(path, namec, teacherc, timec, extrac=None):
     s = Path(path).read_text(encoding="utf-8", errors="replace")
     out = []
@@ -1084,10 +1115,13 @@ def apply_jwiec(catalog):
     Returns (my_courses, my_meta)."""
     my_courses, my_meta = [], None
     sel_path = jwiec_latest("selected_courses")
-    if sel_path:
-        for c in parse_jwiec_html(sel_path, "c_name4", "c_teacher3", "c_time2",
-                                  extrac={"remark": "c_remark", "exam": "c_examTime",
-                                          "selectCount": "c_selectCount"}):
+    sel_recs = jwiec_rust_dump("selected")
+    if sel_recs is None and sel_path:
+        sel_recs = parse_jwiec_html(sel_path, "c_name4", "c_teacher3", "c_time2",
+                                    extrac={"remark": "c_remark", "exam": "c_examTime",
+                                            "selectCount": "c_selectCount"})
+    if sel_recs:
+        for c in sel_recs:
             try:
                 credits = float(c["credit"]) if c["credit"] else None
             except ValueError:
@@ -1102,7 +1136,8 @@ def apply_jwiec(catalog):
                               "weekFrom": p["weekFrom"], "weekTo": p["weekTo"],
                               "parity": p["parity"], "room": c["room"]} for p in c["parts"]],
             })
-        sv = sel_path.name[:8]
+        sv = sel_path.name[:8] if sel_path else datetime.fromtimestamp(
+            (DATA / "jwiec" / "selected.json").stat().st_mtime).strftime("%Y%m%d")
         my_meta = {"source": "jwiec 已选课程",
                    "count": len(my_courses),
                    "totalCredits": round(sum(x["credits"] or 0 for x in my_courses), 1),
@@ -1111,10 +1146,13 @@ def apply_jwiec(catalog):
 
     corrected = 0
     avail_path = jwiec_latest("courses_available")
-    if avail_path:
+    avail_recs = jwiec_rust_dump("available")
+    if avail_recs is None and avail_path:
+        avail_recs = parse_jwiec_html(avail_path, "c_name", "c_teacher", "c_time",
+                                      extrac={"college": "c_college", "subscribe": "c_subscribe"})
+    if avail_recs:
         jw_by_code = {}
-        for a in parse_jwiec_html(avail_path, "c_name", "c_teacher", "c_time",
-                                  extrac={"college": "c_college", "subscribe": "c_subscribe"}):
+        for a in avail_recs:
             if a["code"]:
                 jw_by_code.setdefault(a["code"], []).append(a)
         for sec in catalog:

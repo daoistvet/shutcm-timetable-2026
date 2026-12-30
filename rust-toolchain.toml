@@ -1,0 +1,4 @@
+# Canonical toolchain: GNU (MSVC unusable for this project: no SDK import libs
+# wired for raw-dylib; see .cargo/config.toml + scripts/cargo_build.ps1).
+[toolchain]
+channel = "stable-x86_64-pc-windows-gnu"

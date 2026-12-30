@@ -1,0 +1,35 @@
+# This machine has no Windows SDK import libs (MSVC link fails on kernel32.lib)
+# and the GNU toolchain's bundled linker-only gcc cannot satisfy raw-dylib
+# (dlltool needs a real assembler). A full MinGW-w64 lives at D:\cache\mingw64
+# (winlibs GCC 16.2.0, sha256-verified from mirror.nju.edu.cn).
+# IMPORTANT: never put D:\cache\mingw64\bin on PATH while rustc runs — its
+# libgcc_s_seh-1.dll/zlib1.dll shadow the toolchain's and crash rustc
+# (STATUS_STACK_BUFFER_OVERRUN). scripts/cargo_build.ps1 puts only
+# D:\cache\mingw-shim (dlltool + as + their 4 DLLs) on PATH instead.
+# TLS is native-tls (SChannel) — no C deps either way.
+# The toolchain's self-contained dlltool is a stub that cannot run (no
+# assembler beside it). scripts/cargo_build.ps1 therefore builds with a
+# junction-linked toolchain copy at D:\cache\shutcm-tc whose self-contained
+# dir carries the real dlltool + as (from D:\cache\mingw-shim).
+[target.x86_64-pc-windows-gnu]
+linker = "D:/cache/mingw64/bin/x86_64-w64-mingw32-gcc.exe"
+# Concurrency + isolation caps (2026-12-30 context-switch storm fix).
+# Pin target-dir per project: the user-level CARGO_TARGET_DIR env var pointed
+# EVERY project (incl. rust-analyzer's checkOnSave here) at disk-cleanup's
+# build dir -> lock contention + fingerprint thrashing between workspaces.
+[build]
+jobs = 4
+target-dir = "D:/cache/cargo-target/shutcm-ingest"
+# sccache corrupted typenum on this toolchain (361 bogus errors) — same
+# exclusion scripts/cargo_build.ps1 applies, now also for IDE cargo check.
+rustc-wrapper = ""
+
+[env]
+# raw-dylib needs dlltool + as from the shim (never the full mingw64/bin:
+# its libgcc/zlib DLLs crash rustc). Applies to rustc/build scripts spawned
+# by cargo, incl. rust-analyzer's invocations.
+PATH = { value = "D:/cache/mingw-shim", prepend = true }
+# Belt and braces: stale shells still export RUSTC_WRAPPER=sccache; an empty
+# config [env] value makes cargo ignore it (env beats build.rustc-wrapper).
+RUSTC_WRAPPER = ''
+

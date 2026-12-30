@@ -1,0 +1,22 @@
+{
+  // Cap rust-analyzer churn (2026-12-30 context-switch storm fix).
+  // Toolchain/env/target-dir/sccache exclusion live in .cargo/config.toml,
+  // so the IDE's plain `cargo check` now matches scripts/cargo_build.ps1.
+  // extraEnv beats the inherited user-level CARGO_TARGET_DIR (env > config in cargo).
+  "rust-analyzer.cargo.extraEnv": { "CARGO_TARGET_DIR": "D:\\cache\\cargo-target\\shutcm-ingest" },
+  "rust-analyzer.numThreads": 4,
+  "rust-analyzer.check.extraArgs": ["-j", "4"],
+  "rust-analyzer.cargo.extraArgs": ["-j", "4"],
+  "rust-analyzer.files.excludeDirs": ["target", "vendor", "data", "input"],
+  "files.watcherExclude": {
+    "**/target/**": true,
+    "**/vendor/**": true,
+    "**/data/**": true,
+    "**/input/**": true
+  },
+  "search.exclude": {
+    "**/target": true,
+    "**/vendor": true
+  }
+}
+

@@ -8,6 +8,20 @@ scripts/_dbg_*
 _tmp_agents_append.md
 _scratch/
 
+# Rust ingest tool: build output lives in D:\cache (CARGO_TARGET_DIR), but
+# ignore a local target/ too; vendored OCR binaries are re-created by
+# scripts/setup_ocr_vendor.py (charset JSON stays tracked — plain data).
+/target/
+models/*.onnx
+models/rapidocr/
+vendor/
+data/jwiec/
+data/ingest/
+
+# agent build/acceptance logs (not part of the build)
+scripts/*.log
+scripts/a[0-9]_std*.txt
+
 # personal 教务处 (jwiec) account exports: saved while logged in, they embed the
 # student's name + portal URLs. The repo is PUBLIC — keep the raw dumps local.
 # build.py reads them from here; their parsed result ships in public/data.js.

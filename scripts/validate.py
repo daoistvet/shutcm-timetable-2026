@@ -19,14 +19,18 @@ Checks
   5. rooms: no ASCII-only artifacts; empty rooms only for known-TBD courses
   6. catalog: sections well-formed; report grid<->catalog join rate
   7. plans: nested per-program shape; every plan has years->semesters->courses
+  8. myCourses (jwiec): kinds, segments, week ranges, rooms, meta consistency
+  9. app.js i18n: every UI string key exists in BOTH the zh and en dictionaries
 """
 import json
+import re
 import sys
 from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_JSON = ROOT / "public" / "data.json"
+APP_JS = ROOT / "public" / "app.js"
 
 VALID_DAYS = {"mon", "tue", "wed", "thu", "fri"}
 VALID_KINDS = {"必修", "选修", "实践"}
@@ -304,6 +308,60 @@ def check_mycourses(data, week_lo, week_hi):
     info(f"myCourses={len(my)} credits={meta.get('totalCredits')}")
 
 
+def _js_block(src, marker):
+    """the balanced `{...}` body starting at `marker` (naive but enough for app.js)"""
+    i = src.index(marker)
+    depth = 0
+    for j in range(i, len(src)):
+        if src[j] == "{":
+            depth += 1
+        elif src[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return src[i:j + 1]
+    return ""
+
+
+_I18N_KEY = re.compile(r"(?:^|[\s{,])([A-Za-z_][A-Za-z0-9_]*)\s*:")
+_STR_LIT = [re.compile(r'"(?:[^"\\]|\\.)*"'), re.compile(r"'(?:[^'\\]|\\.)*'"),
+            re.compile(r"`(?:[^`\\]|\\.)*`")]
+
+
+def check_i18n():
+    """bilingual coverage: every UI string key must exist in zh AND en"""
+    if not APP_JS.exists():
+        warn("i18n", "public/app.js not found")
+        return
+    src = APP_JS.read_text(encoding="utf-8")
+    try:
+        blob = _js_block(src, "const I18N = {")
+        zh = _js_block(blob, "zh: {")
+        en = _js_block(blob, "en: {")
+    except ValueError:
+        fail("i18n", "could not locate the I18N dictionary in public/app.js")
+        return
+
+    def keys(txt):
+        out = set()
+        for line in txt.splitlines():
+            body = line.split("//")[0]
+            for pat in _STR_LIT:            # blank string values so their text
+                body = pat.sub('""', body)  # cannot look like `key:` pairs
+            for m in _I18N_KEY.finditer(body):
+                out.add(m.group(1))
+        return out - {"zh", "en", "LANG"}
+
+    zk, ek = keys(zh), keys(en)
+    for k in sorted(zk - ek):
+        fail("i18n", f"key {k!r} is missing from the en dictionary")
+    for k in sorted(ek - zk):
+        fail("i18n", f"key {k!r} is missing from the zh dictionary")
+    used = set(re.findall(r'\bt\(\s*"([A-Za-z_][A-Za-z0-9_]*)"', src))
+    for k in sorted(used - zk - ek):
+        fail("i18n", f"t({k!r}) is called but defined in neither dictionary")
+    info(f"i18n keys zh={len(zk)} en={len(ek)}; t() references={len(used)}")
+
+
 def main():
     global VERBOSE
     if not DATA_JSON.exists():
@@ -324,6 +382,7 @@ def main():
         check_mycourses(data, week_lo, week_hi)
     check_catalog(data)
     check_plans(data)
+    check_i18n()
 
     print()
     if WARN:

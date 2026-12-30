@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|SearchReplace|edit_file|write_file|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File \"${QODER_PROJECT_DIR}/.qoder/hooks/protect-generated.ps1\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

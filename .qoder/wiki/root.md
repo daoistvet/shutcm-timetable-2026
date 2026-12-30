@@ -1,31 +1,33 @@
-# module 'root'
+# root
 
 ## Purpose
-The root directory of the SHUTCM International Student Timetable project, a fully static website displaying recommended timetables for international students at Shanghai University of Traditional Chinese Medicine. It contains configuration files for deployment (Vercel), version control exclusions, and owner-specific environment/tooling directives that apply globally to projects on this machine. The site itself is built from plain HTML/CSS/JS and data files, with no server-side backend or build step required on the host.
+Repository root for the SHUTCM International Student Timetable, a fully static website displaying recommended timetables, elective planners, course catalogues, and degree roadmaps for international students at Shanghai University of Traditional Chinese Medicine. The project requires no backend or server-side build steps, relying on plain HTML/CSS/JS and generated data files. It is deployed via Vercel.
 
 ## Key files
-- `vercel.json`: Vercel deployment configuration. Sets `outputDirectory` to `public`, enables `cleanUrls`, and defines cache headers for `/data.json`.
-- `.gitignore`: Excludes Python artifacts (`__pycache__/`, `*.pyc`), Vercel local config (`.vercel`), Node modules (`node_modules/`), agent debug scripts (`scripts/_dbg_*`), Qoder config (`.qoder/`), and temporary agent notes (`_tmp_agents_append.md`).
-- `_tmp_agents_append.md`: Owner directive document (dated 2026-12-30) specifying global environment rules for China-based network mirrors, native Windows tooling (pwsh 7.6, pnpm, uv, winget), and strict disk space management.
-- `README.md`: Project overview, describing four main views (Weekly timetable, Elective planner, All courses, Degree roadmap), room code decoding logic, and the high-level project layout involving `input/`, `data/`, and `scripts/build.py`.
+- `README.md`: Project overview, feature descriptions (weekly timetable, elective planner, catalogue, roadmap), room code decoding logic, and directory layout summary.
+- `vercel.json`: Vercel deployment configuration specifying `public` as the output directory, enabling clean URLs, and setting cache-control headers for `/data.json`.
+- `AGENTS.md`: Indexes the project knowledge wiki located in `.qoder/wiki/`, listing pages for data, overview, public, root, and scripts modules.
+- `_tmp_agents_append.md`: Temporary file containing owner-specific environment directives (ignored by git). Details China network mirrors, native Windows tooling (pwsh 7.6, pnpm, uv, winget), and strict disk space constraints.
+- `.gitignore`: Excludes Python bytecode (`__pycache__/`, `*.pyc`), Node modules, Vercel artifacts, agent debug scripts (`scripts/_dbg_*`), and local `.qoder` settings while tracking shared wiki/rules. Also ignores `_tmp_agents_append.md`.
 
 ## Interfaces and data flow
-- **Deployment Interface**: `vercel.json` dictates how the static assets in `public/` are served. Specifically, it enforces `must-revalidate` caching for `/data.json`, ensuring clients always fetch the latest course/timetable data while allowing other static assets to be cached normally.
-- **Build Input/Output**: Although not present in this specific file listing, the `README.md` references a build pipeline where `scripts/build.py` parses source files from `input/` (xls/PDFs) into `public/data.js` and `public/data.json`. The root configuration supports this by ignoring intermediate artifacts like `.vercel` and `node_modules/`.
-- **Environment Constraints**: `_tmp_agents_append.md` acts as a meta-interface for any automated agents or developers working in this repo, enforcing that all package managers (pip, pnpm, winget) must use pre-configured China mirrors and that all writes must remain within the project directory due to tight disk space constraints.
+- **Deployment**: Vercel serves content from the `public/` directory. The `/data.json` endpoint is configured with `Cache-Control: public, max-age=0, must-revalidate` to ensure immediate freshness of data updates.
+- **Build Process**: Source inputs in `input/` (Excel timetables, PDF plans, calendar images) are processed by `scripts/build.py`. This parser generates `public/data.js` and `public/data.json`, which are consumed by the frontend.
+- **Client State**: Elective planner selections persist in browser `localStorage` and can be shared via URL parameters.
+- **Knowledge Base**: Agents access structured project documentation via `.qoder/wiki/INDEX.md`, referenced in `AGENTS.md`.
 
 ## Conventions
-- **Static Architecture**: No backend logic; all interactivity (timetable filtering, elective planning, localStorage persistence) is handled client-side via JavaScript.
-- **Data Decoding**: Room codes follow specific mapping conventions defined in `README.md` (e.g., `国教院208` → IEC 208, 4-digit codes → `x楼 yyy`, 5-digit codes → `xx楼 yyy`).
-- **Tooling Priority**: 
-  - Node.js dependencies managed exclusively via `pnpm`.
-  - Python environments managed via `uv` + `venv`.
-  - Shell operations performed using PowerShell 7.6 natively (no Docker/VMs).
-  - Windows packages installed via `winget`.
-- **Cache Control**: Dynamic data files (`/data.json`) must have `max-age=0, must-revalidate` headers to prevent stale timetable information.
+- **Tooling**: 
+  - Package management uses `pnpm` for Node.js dependencies.
+  - Python environments use `uv` for resolution/installation within a project-local `.venv`.
+  - Shell operations use PowerShell 7.6 natively; Docker and VMs are prohibited.
+  - System package installation on Windows uses `winget` exclusively.
+- **Network**: All downloads and package sources must prefer China mirrors. Existing pip/pnpm/winget mirror configurations must not be overridden.
+- **File Hygiene**: Agent scratch/debug artifacts must follow the pattern `scripts/_dbg_*` to be ignored. Temporary agent notes should not be committed (e.g., `_tmp_agents_append.md`).
+- **Wiki Structure**: Shared knowledge resides in `.qoder/wiki/`; local settings in `.qoder/` are ignored except for `wiki/` and `rules/`.
 
 ## Pitfalls
-- **Disk Space**: Writing outside the project directory is prohibited without explicit owner discussion. Caches must be directed to `D:\cache` (as noted for Rust/sccache), not default system locations.
-- **Network Mirrors**: Do not re-point pip, pnpm, or winget to upstream/default registries; they are already configured for China mirrors. Using standard npm/yarn instead of pnpm violates the owner directive.
-- **Ignored Files**: `_tmp_agents_append.md` is explicitly ignored by Git. Changes to this file will not be tracked or shared with collaborators via the repository.
-- **Build Artifacts**: Ensure `scripts/_dbg_*` and `.qoder/` directories are never committed, as they contain transient agent/debug state that can bloat the repository or leak sensitive local paths.
+- **Disk Space**: Disk space is critically limited. All write operations must occur strictly within the project directory. Writing outside the project root (especially to C:) requires prior discussion with the owner. Caches should be directed to `D:\cache`.
+- **Environment Constraints**: Do not attempt to use Docker, virtual machines, or non-native installations. If a task lacks a native Windows option, stop and consult the owner.
+- **Mirror Configuration**: Do not re-point pip, pnpm, or winget to upstream/default registries; they are pre-configured for China mirrors.
+- **Ignored Files**: Ensure debug scripts match `scripts/_dbg_*` to avoid accidental commits. Note that `_tmp_agents_append.md` is explicitly ignored but contains critical owner directives; its absence in version control means these rules must be sourced from external context or maintained separately if needed for long-term reference.
